@@ -140,7 +140,19 @@ fun Game.Companion.fromDictionary(data: Map<*, *>): Game? {
     }
     val position = replay.history[index]
     if (position.board != board || position.turn != turn) return null
-    replay.finish(restoreState(line["end"]) ?: return null)
+    // A saved result may add a resignation, agreement or valid claim to an
+    // unfinished line. It must never override a result forced by the moves.
+    val end = restoreState(line["end"]) ?: return null
+    if (end != replay.state) {
+        if (replay.state != Game.State.InProgress) return null
+        when (end) {
+            is Game.State.Won -> Unit
+            is Game.State.Draw -> if (end.reason != DrawReason.agreement &&
+                end.reason !in replay.claimableDraws) return null
+            else -> return null
+        }
+        replay.finish(end)
+    }
     if (index == moves.size && restoredState != position.state) return null
     if (index < moves.size && restoredState != Game.State.InProgress) return null
     game.history.clear()

@@ -1,9 +1,9 @@
 # KotlinChess
 
-KotlinChess is an Android chess engine and example app based on
+KotlinChess is a chess engine for Android, Kotlin/JVM and Kotlin/JS with an Android example app based on
 [SwiftChess 1.1.2](https://github.com/SteveBarnegren/SwiftChess/tree/99dd6adbcd66c0c538d19a606a6470e7a6afefc1).
 
-## Install KotlinChess 1.2
+## Install KotlinChess 1.3
 
 The engine supports Android 5.0 (API 21) and later. It includes the chess rules, AI,
 game snapshots and piece drawables. You can use your own UI.
@@ -27,21 +27,16 @@ In the app module's `build.gradle.kts` or `build.gradle`, add the engine depende
 
 ```kotlin
 dependencies {
-    implementation("com.github.Cortlandd:KotlinChess:1.2")
+    implementation("com.github.Cortlandd:KotlinChess:1.3")
 }
 ```
 
-You can also download [KotlinChess-1.2-maven.zip](https://github.com/Cortlandd/KotlinChess/releases/download/1.2/KotlinChess-1.2-maven.zip)
+You can also download [KotlinChess-1.3-maven.zip](https://github.com/Cortlandd/KotlinChess/releases/download/1.3/KotlinChess-1.3-maven.zip)
 and extract it into a folder named `kotlinchess-repo` next to `settings.gradle.kts`.
 Use `maven { url = uri("kotlinchess-repo") }` in place of JitPack and keep the
 same dependency. This includes the metadata Gradle needs to resolve Gson and coroutines.
 
-## Changes in the 1.3 source tree
-
-The installation instructions above are for the published 1.2 release. To try the new
-Android APIs before the next release, run `./gradlew :Engine:publishReleasePublicationToMavenLocal`
-with JDK 11, add `mavenLocal()` to your repositories, and use
-`com.github.Cortlandd:KotlinChess:1.3`.
+## KotlinChess 1.3
 
 ### Moves, history and notation
 
@@ -93,6 +88,11 @@ move ordering. On Android use `makeMoveAsync()` to keep the UI responsive.
 
 ### Kotlin Multiplatform
 
+Download [KotlinChess-1.3-kmp.zip](https://github.com/Cortlandd/KotlinChess/releases/download/1.3/KotlinChess-1.3-kmp.zip)
+and extract it into a folder named `kotlinchess-repo` next to `settings.gradle.kts`.
+Add `maven { url = uri("kotlinchess-repo") }` alongside Maven Central and use
+`implementation("com.github.Cortlandd:kotlinchess-core:1.3")` in `commonMain.dependencies`.
+
 The separate [multiplatform build](multiplatform/build.gradle.kts) shares the Android
 engine source and tests with Kotlin/JVM and Kotlin/JS IR. Use JDK 17, Gradle 8.10.2
 and Node 22 with npm on your PATH.
@@ -101,8 +101,7 @@ and Node 22 with npm on your PATH.
 gradle -p multiplatform allTests publishToMavenLocal
 ```
 
-Use `mavenLocal()` and `implementation("com.github.Cortlandd:kotlinchess-core:1.3")`
-in a compatible project's common source set. Board drawables are Android resources.
+For local builds, use `mavenLocal()` with the same dependency. Board drawables are Android resources.
 Gson JSON helpers are available on Android and JVM. Dictionary snapshots, SAN, FEN
 and PGN work on all three targets. For a plain JVM without a Main dispatcher, use
 `makeMoveSync()` on a worker thread.
