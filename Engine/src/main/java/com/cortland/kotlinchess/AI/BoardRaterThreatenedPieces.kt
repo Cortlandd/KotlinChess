@@ -60,7 +60,7 @@ class BoardRaterThreatenedPieces(configuration: AIConfiguration) : BoardRater(co
 
     fun getPiecesProtecting(piece: Piece, board: Board): List<Piece> {
 
-        var alteredBoard = board
+        val alteredBoard = board.cloneBoard()
         alteredBoard.setPiece(piece.withOppositeColor, piece.location)
 
         return alteredBoard.getPieces(piece.color).filter {
@@ -77,7 +77,7 @@ class BoardRaterThreatenedPieces(configuration: AIConfiguration) : BoardRater(co
 
     fun isPieceProtected(piece: Piece, board: Board): Boolean {
 
-        var alteredBoard = board
+        val alteredBoard = board.cloneBoard()
         alteredBoard.setPiece(piece.withOppositeColor, piece.location)
 
         for (square in alteredBoard.squares) {
@@ -102,11 +102,7 @@ class BoardRaterThreatenedPieces(configuration: AIConfiguration) : BoardRater(co
 
             val squarePiece = square.piece ?: continue
 
-            if (squarePiece.color == piece.color.opposite) {
-                continue
-            }
-
-            if (!(squarePiece.color == piece.color.opposite)) {
+            if (squarePiece.color != piece.color.opposite) {
                 continue
             }
 
@@ -138,7 +134,7 @@ class BoardRaterThreatenedPieces(configuration: AIConfiguration) : BoardRater(co
 
             if (piece.movement.canPieceMove(piece.location, location, board, true)) {
 
-                var boardCopy = board
+                val boardCopy = board.cloneBoard()
                 boardCopy.movePiece(piece.location, location)
 
                 val movedPiece = boardCopy.getPiece(location)

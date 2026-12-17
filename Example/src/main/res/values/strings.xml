@@ -1,14 +1,25 @@
 <resources>
-    <string name="app_name">Kotlin Chess Example</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="title_activity_game">GameActivity</string>
-    <!-- Strings used for fragments for navigation -->
-    <string name="first_fragment_label">First Fragment</string>
-    <string name="second_fragment_label">Second Fragment</string>
-    <string name="next">Next</string>
-    <string name="previous">Previous</string>
-
-    <string name="hello_first_fragment">Hello first fragment</string>
-    <string name="hello_second_fragment">Hello second fragment. Arg: %1$s</string>
+    <string name="app_name">Kotlin Chess</string>
+    <string name="title_activity_game">Chess</string>
+    <string name="two_players">Player vs player</string>
+    <string name="play_computer">Player vs computer</string>
+    <string name="watch_computers">Computer vs computer</string>
+    <string name="thinking">Computer is thinking</string>
+    <string name="castle_king">Castle O-O</string>
+    <string name="castle_queen">Castle O-O-O</string>
+    <string name="white_turn">White to move</string>
+    <string name="black_turn">Black to move</string>
+    <string name="white_check">White in check</string>
+    <string name="black_check">Black in check</string>
+    <string name="white_wins">Checkmate! White wins.</string>
+    <string name="black_wins">Checkmate! Black wins.</string>
+    <string name="stalemate">Draw by stalemate</string>
+    <string name="illegal_move">That move is illegal.</string>
+    <string name="escape_check">You must get out of check.</string>
+    <string name="into_check">That move puts your king in check.</string>
+    <string name="promote">Promote pawn to…</string>
+    <string name="queen">Queen</string>
+    <string name="knight">Knight</string>
+    <string name="rook">Rook</string>
+    <string name="bishop">Bishop</string>
 </resources>

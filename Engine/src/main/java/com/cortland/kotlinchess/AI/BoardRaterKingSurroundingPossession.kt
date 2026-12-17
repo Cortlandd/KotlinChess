@@ -17,7 +17,7 @@ class BoardRaterKingSurroundingPossession(configuration: AIConfiguration) : Boar
         val opponentKingLocations = locationsSurroundingKing(color.opposite, board)
 
         // The kings will be able to move to their surrounding locations, so remove them from the board
-        var noKingsBoard = board
+        val noKingsBoard = board.cloneBoard()
         noKingsBoard.removePiece(noKingsBoard.getKingLocation(Color.white))
         noKingsBoard.removePiece(noKingsBoard.getKingLocation(Color.black))
 

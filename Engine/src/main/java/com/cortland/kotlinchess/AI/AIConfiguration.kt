@@ -57,6 +57,10 @@ class AIConfiguration {
 
     }
 
+    override fun equals(other: Any?) = other is AIConfiguration && difficulty == other.difficulty
+
+    override fun hashCode() = difficulty.hashCode()
+
     internal constructor() {
         val zeroValue = ConfigurationValue(0.toDouble(), 0.toDouble(), 0.toDouble())
 

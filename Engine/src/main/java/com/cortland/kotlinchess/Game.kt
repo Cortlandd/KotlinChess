@@ -8,6 +8,8 @@ class Game: PlayerListener {
 
 
 
+    companion object {}
+
     sealed class State {
         object InProgress: State()
         data class StaleMate(val color: Color): State()
@@ -34,9 +36,9 @@ class Game: PlayerListener {
     var gameListener: GameListener? = null
 
     fun gameType(): GameType {
-        return when(Pair(whitePlayer, blackPlayer)) {
-            Pair(Human::class, Human::class) -> GameType.humanVsHuman
-            Pair(AIPlayer::class, AIPlayer::class) -> GameType.computerVsComputer
+        return when {
+            whitePlayer is Human && blackPlayer is Human -> GameType.humanVsHuman
+            whitePlayer is AIPlayer && blackPlayer is AIPlayer -> GameType.computerVsComputer
             else -> GameType.humanVsComputer
         }
     }
@@ -112,35 +114,9 @@ class Game: PlayerListener {
         }
     }
 
-    override fun equals(other: Any?): Boolean {
-        var lhs = this
-        var rhs = (other as Game)
+    override fun equals(other: Any?) =
+        other is Game && whitePlayer == other.whitePlayer && blackPlayer == other.blackPlayer &&
+            currentPlayer == other.currentPlayer && board == other.board && state == other.state
 
-        fun arePlayersEqual(p1: Player, p2: Player): Boolean {
-            val h1 = p1 as? Human
-            val h2 = p2 as? Human
-            val ai1 = p1 as? AIPlayer
-            val ai2 = p2 as? AIPlayer
-
-            return if (p1 == h1 && p2 == h2) {
-                h1 == h2
-            } else if (p1 == ai1 && p2 == ai2) {
-                ai1 == ai2
-            } else {
-                false
-            }
-        }
-
-        if (arePlayersEqual(lhs.whitePlayer, rhs.whitePlayer)
-            && arePlayersEqual(lhs.blackPlayer, rhs.blackPlayer)
-            && arePlayersEqual(lhs.currentPlayer, rhs.currentPlayer)
-            && lhs.board == rhs.board
-                && lhs.state == rhs.state) {
-            return true
-        } else {
-            return false
-        }
-
-    }
-
+    override fun hashCode() = listOf(whitePlayer, blackPlayer, currentPlayer, board, state).hashCode()
 }

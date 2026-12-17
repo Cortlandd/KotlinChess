@@ -33,30 +33,15 @@ open class Opening {
 
     fun moves(color: Color): List<OpeningMove> {
 
-        var moves = ArrayList<OpeningMove>()
-
+        val moves = ArrayList<OpeningMove>()
         val board = Board(Board.InitialState.newGame)
-        for (locations in moveLocations()) {
-
-            val move = OpeningMove(board, locations.first, locations.second)
-            moves.add(move)
-
-            board.movePiece(locations.first, locations.second)
-
-        }
-
-        val m = ArrayList<OpeningMove>()
-
-        moves.filterNotNull().mapIndexed { index, value ->
-            val c = if (color == Color.white) 0 else 1
-            if (index % 2 == c) {
-                m.add(value)
-            } else {
-                null
+        for ((index, locations) in moveLocations().withIndex()) {
+            if ((index % 2 == 0) == (color == Color.white)) {
+                moves.add(OpeningMove(board.cloneBoard(), locations.first, locations.second))
             }
+            board.movePiece(locations.first, locations.second)
         }
-
-        return m
+        return moves
 
     }
 

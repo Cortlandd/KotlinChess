@@ -8,11 +8,11 @@ enum class Color(val colorName: String) {
         get() = if (this == white) black else white
 
     var string = {
-        this.colorName.toLowerCase()
+        this.colorName
     }
 
     var stringWithCapital = {
-        this.colorName
+        if (this == white) "White" else "Black"
     }
 
 }
@@ -66,6 +66,12 @@ class Piece() {
     var location = BoardLocation(0)
         internal set
 
+    internal fun snapshot() = Piece(type, color, tag).also {
+        it.location = BoardLocation(location.index)
+        it.hasMoved = hasMoved
+        it.canBeTakenByEnPassant = canBeTakenByEnPassant
+    }
+
     val withOppositeColor: Piece
         get() = Piece(type, color.opposite)
 
@@ -85,15 +91,15 @@ class Piece() {
 
     override fun equals(other: Any?): Boolean {
         val left = this
-        val right = (other as Piece)
+        val right = other as? Piece ?: return false
         return left.type == right.type
                 && left.color == right.color
                 && left.tag == right.tag
                 && left.hasMoved == right.hasMoved
                 && left.canBeTakenByEnPassant == right.canBeTakenByEnPassant
                 && left.location == right.location
-
-        //return super.equals(other)
     }
+
+    override fun hashCode() = listOf(type, color, tag, hasMoved, canBeTakenByEnPassant, location).hashCode()
 
 }

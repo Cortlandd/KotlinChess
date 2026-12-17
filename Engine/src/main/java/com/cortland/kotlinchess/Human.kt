@@ -1,16 +1,15 @@
 package com.cortland.kotlinchess
 
-import com.cortland.kotlinchess.AI.Move
-
 open class Human: Player {
 
     constructor(color: Color) {
         this.color = color
     }
 
-    // TODO: Kotlin has an issue in contrast to swift with holding values. When something below
-    // runs and it runs on the board, it modifies the board as well, so when another method
-    // runs, the values have changed and it can't move forward.
+    override fun equals(other: Any?) = other is Human && color == other.color
+
+    override fun hashCode() = color.hashCode()
+
     @Throws(PieceMoveErrorException::class)
     fun movePiece(fromLocation: BoardLocation, toLocation: BoardLocation) {
 
@@ -26,19 +25,7 @@ open class Human: Player {
             throw PieceMoveError.notThisPlayersTurn.throwPlayerError()
         }
 
-        // Hold copy before can canMovePiece to prevent board from changing
-        val boardCopy = game.board.cloneBoard()
-
-        // Check if move is allowed
-        try {
-            // Swift: will ignore the result
-            // _ = canMovePiece(fromLocation, toLocation)
-            canMovePiece(fromLocation, toLocation)
-        } catch (e: PieceMoveErrorException) {
-            throw e
-        }
-
-        game.board = boardCopy
+        canMovePiece(fromLocation, toLocation)
 
         // Move the piece
         val operations = game.board.movePiece(fromLocation, toLocation)
@@ -85,7 +72,7 @@ open class Human: Player {
         val game = this.game ?: return
 
         // Check that we're the current player
-        if (!(game.currentPlayer === this)) {
+        if (game.state != Game.State.InProgress || game.currentPlayer !== this) {
             return
         }
 
@@ -97,9 +84,7 @@ open class Human: Player {
         // Make the move
         val operations = game.board.performCastle(color, side)
 
-        // TODO: Investigate
-        // Inform the delegate that we made a move
-        playerListener?.playerDidMakeMove(this, operations as ArrayList<BoardOperation>)
+        playerListener?.playerDidMakeMove(this, operations)
     }
 
 }

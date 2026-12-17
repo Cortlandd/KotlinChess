@@ -22,7 +22,7 @@ class BoardRaterCheckMateOpportunity(configuration: AIConfiguration) : BoardRate
 
                 if (piece.movement.canPieceMove(sourceLocation, location, board)) {
 
-                    var movedBoard = board
+                    val movedBoard = board.cloneBoard()
                     movedBoard.movePiece(sourceLocation, location)
 
                     if (piece.color == color && movedBoard.isColorInCheckMate(color.opposite)) {

@@ -27,7 +27,6 @@ open class PieceMovement {
         }
     }
 
-    // TODO: Losing pieces once here is reached
     fun canPieceMove(fromLocation: BoardLocation, toLocation: BoardLocation, board: Board, accountForCheckState: Boolean = false): Boolean {
         if (fromLocation == toLocation) {
             return false
@@ -332,47 +331,14 @@ class PieceMovementPawn: PieceMovement() {
 
         // Test one ahead offset
         val oneAheadStride = if (color == Color.white) BoardStride(0, 1) else BoardStride(0, -1)
-        var canMoveOneAhead = true
-
-        fromLocation.canIncrement(oneAheadStride).also {
-
-            val location = fromLocation.incremented(oneAheadStride)
-
-            if (board.getPiece(location) != null) {
-                canMoveOneAhead = false
-                return@also
+        if (!fromLocation.canIncrement(oneAheadStride)) return false
+        val oneAhead = fromLocation.incremented(oneAheadStride)
+        if (board.getPiece(oneAhead) == null) {
+            if (oneAhead == toLocation) return true
+            val startingRow = if (color == Color.white) 1 else 6
+            if (fromLocation.y == startingRow && oneAhead.incremented(oneAheadStride) == toLocation) {
+                return board.getPiece(toLocation) == null
             }
-
-            if (location == toLocation) {
-                return true
-            }
-        }
-
-        // Test two ahead offset
-        if (canMoveOneAhead) {
-
-            var twoAheadStride: BoardStride? = null
-
-            if (color == Color.white && fromLocation.y == 1) {
-                twoAheadStride = BoardStride(0, 2)
-            } else if (color == Color.black && fromLocation.y == 6) {
-                twoAheadStride = BoardStride(0, -2)
-            }
-
-            twoAheadStride.let {
-                if (it != null) {
-                    val twoAheadLocation = fromLocation.incremented(it)
-
-                    if (toLocation != twoAheadLocation) {
-                        return@let
-                    }
-
-                    if (board.getPiece(twoAheadLocation) == null) {
-                        return true
-                    }
-                }
-            }
-
         }
 
         // ****** Test Diagonal locations ******
@@ -400,11 +366,7 @@ class PieceMovementPawn: PieceMovement() {
 
             // If the target square has an opponent piece
             val piece = board.getPiece(location)
-            if (piece != null) {
-                if (piece.color == color.opposite) {
-                    return true
-                }
-            }
+            if (piece != null) return piece.color == color.opposite
 
             // If can make en passent move
             val enPassentStride = BoardStride(stride.x, 0)

@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Échecs Kotlin</string>
+    <string name="title_activity_game">Échecs</string>
+    <string name="two_players">Deux joueurs</string>
+    <string name="play_computer">Contre l’ordinateur</string>
+    <string name="watch_computers">Ordinateur contre ordinateur</string>
+    <string name="thinking">L’ordinateur réfléchit</string>
+    <string name="castle_king">Petit roque</string>
+    <string name="castle_queen">Grand roque</string>
+    <string name="white_turn">Aux blancs de jouer</string>
+    <string name="black_turn">Aux noirs de jouer</string>
+    <string name="white_check">Blancs en échec</string>
+    <string name="black_check">Noirs en échec</string>
+    <string name="white_wins">Échec et mat ! Les blancs gagnent.</string>
+    <string name="black_wins">Échec et mat ! Les noirs gagnent.</string>
+    <string name="stalemate">Partie nulle par pat</string>
+    <string name="illegal_move">Ce coup est interdit.</string>
+    <string name="escape_check">Vous devez sortir de l’échec.</string>
+    <string name="into_check">Ce coup met votre roi en échec.</string>
+    <string name="promote">Promouvoir le pion en…</string>
+    <string name="queen">Dame</string>
+    <string name="knight">Cavalier</string>
+    <string name="rook">Tour</string>
+    <string name="bishop">Fou</string>
+</resources>

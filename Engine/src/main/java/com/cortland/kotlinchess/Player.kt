@@ -8,7 +8,7 @@ open class Player {
     var game: Game? = null
     var playerListener: PlayerListener? = null
 
-    class PieceMoveErrorException(error: PieceMoveError): Exception(error.description)
+    class PieceMoveErrorException(val error: PieceMoveError): Exception(error.description)
 
     enum class PieceMoveError(val description: String) {
         notThisPlayersTurn("Not this players turn"),
@@ -74,7 +74,6 @@ open class Player {
 
         // Make sure the piece can move to the location
         if (!piece.movement.canPieceMove(fromLocation = fromLocation, toLocation = toLocation, board = game.board)) {
-            println("Piece at $fromLocation cannot move to $toLocation")
             throw PieceMoveError.pieceUnableToMoveToLocation.throwPlayerError()
         }
 

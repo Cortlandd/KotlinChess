@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Ajedrez Kotlin</string>
+    <string name="title_activity_game">Ajedrez</string>
+    <string name="two_players">Dos jugadores</string>
+    <string name="play_computer">Contra la computadora</string>
+    <string name="watch_computers">Computadora contra computadora</string>
+    <string name="thinking">La computadora está pensando</string>
+    <string name="castle_king">Enroque corto</string>
+    <string name="castle_queen">Enroque largo</string>
+    <string name="white_turn">Juegan las blancas</string>
+    <string name="black_turn">Juegan las negras</string>
+    <string name="white_check">Blancas en jaque</string>
+    <string name="black_check">Negras en jaque</string>
+    <string name="white_wins">¡Jaque mate! Ganan las blancas.</string>
+    <string name="black_wins">¡Jaque mate! Ganan las negras.</string>
+    <string name="stalemate">Tablas por ahogado</string>
+    <string name="illegal_move">Esa jugada es ilegal.</string>
+    <string name="escape_check">Debes salir del jaque.</string>
+    <string name="into_check">Esa jugada deja a tu rey en jaque.</string>
+    <string name="promote">Promover el peón a…</string>
+    <string name="queen">Dama</string>
+    <string name="knight">Caballo</string>
+    <string name="rook">Torre</string>
+    <string name="bishop">Alfil</string>
+</resources>

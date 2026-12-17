@@ -1,350 +1,183 @@
 package com.cortland.kotlinchess.example
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import androidx.appcompat.content.res.AppCompatResources
 import com.cortland.kotlinchess.*
-import com.cortland.kotlinchess.AI.AIPlayer
 import com.cortland.kotlinchess.Interfaces.GameListener
-import java.util.*
-import kotlin.collections.ArrayList
-import kotlin.math.min
+import com.cortland.kotlinchess.Piece.PieceType
+import com.cortland.kotlinchess.R as EngineR
 
-interface BoardViewListener {
-    fun onLocationTouched(boardView: BoardView, location: BoardLocation)
-}
-class BoardView(context: Context?, attrs: AttributeSet?) : View(context, attrs), GameListener {
-
-    var boardViewListener: BoardViewListener? = null
-    var game: Game
-
-    var mPieceViews = ArrayList<PieceView>()
-    var mBoardLocations = ArrayList<BoardLocation>()
+class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), GameListener {
+    var game = Game(Human(Color.white), Human(Color.black)).also { it.gameListener = this }
+        set(value) {
+            field.gameListener = null
+            field = value
+            field.gameListener = this
+            selectedIndex = null
+            animation.cancel()
+            moveOrigins.clear()
+            captured = null
+            invalidate()
+        }
     var selectedIndex: Int? = null
         set(value) {
             field = value
-            updatePieceViewSelectedStates()
+            invalidate()
         }
-
-    var x0 = 0
-    var y0 = 0
-    var squareSize = 0
-
-    // Helper to know where to set location for new piece location
-    // Figure a way to get rid of this
-    var lastTappedRect: Rect? = null
-
-    /** 'true' if black is facing player.  */
     var flipped = false
-
-    init {
-        val whitePlayer = Human(Color.white)
-        //val blackPlayer = AIPlayer(Color.black, configuration = AIConfiguration(AIConfiguration.Difficulty.hard))
-        val blackPlayer = Human(Color.black)
-        game = Game(whitePlayer, blackPlayer)
-        game.gameListener = this
-        isFocusable = true
-        buildBoardLocations()
-    }
-
-    fun buildBoardLocations() {
-
-        for (location in BoardLocation.all()) {
-            mBoardLocations.add(location)
-
-            val piece = game.board.getPiece(location) ?: continue
-
-            addPiece(location.x, location.y, piece)
+        set(value) {
+            field = value
+            invalidate()
         }
 
-    }
+    var onTurnChanged: () -> Unit = {}
+    var onMoveError: (Player.PieceMoveError) -> Unit = {}
+    var onPromotion: (BoardLocation, List<PieceType>, (PieceType) -> Unit) -> Unit = { _, _, choose -> choose(PieceType.queen) }
 
-    override fun onDraw(canvas: Canvas?) {
-        drawBoard(canvas)
+    private val size get() = minOf(width, height) / 8
+    private val leftEdge get() = (width - size * 8) / 2
+    private val topEdge get() = (height - size * 8) / 2
+    private val paint = Paint()
+    private val images = mutableMapOf<Int, Drawable>()
+    private var pressedSquare: Int? = null
 
-        //drawPieces(canvas)
+    // This transform is its own inverse. Use it for both drawing and touch coordinates.
+    private fun column(x: Int) = if (flipped) 7 - x else x
+    private fun row(y: Int) = if (flipped) y else 7 - y
 
-    }
-
-    fun boardIndexForLocation(event: MotionEvent): Int {
-        var location = event
-        var new_y = this.height - location.y
-
-        var gridx = (8.0 * location.x / this.width).toInt()
-        var gridy = (8.0 * new_y / this.height).toInt()
-
-        gridx = min(7, gridx)
-        gridy = min(7, gridy)
-
-        return gridx + (gridy * 8)
+    private fun squareAt(event: MotionEvent): Int? {
+        val x = event.x - leftEdge
+        val y = event.y - topEdge
+        if (x < 0 || y < 0 || x >= size * 8 || y >= size * 8) return null
+        return column(x.toInt() / size) + 8 * row(y.toInt() / size)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-
-        if (event.action == MotionEvent.ACTION_DOWN) {
-            //val location = BoardLocation(boardIndexForLocation(event))
-            //boardViewListener?.onLocationTouched(this, location)
-
-            var boardIndex = boardIndexForLocation(event)
-            println("Board Index: $boardIndex")
-            tappedPiece(boardIndex)
+        if (!isEnabled) return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> pressedSquare = squareAt(event) ?: return false
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> pressedSquare = null
+            MotionEvent.ACTION_UP -> {
+                val index = pressedSquare
+                pressedSquare = null
+                if (index != null && index == squareAt(event)) {
+                    performClick()
+                    tappedPiece(index)
+                }
+            }
         }
+        return true
+    }
 
-        return super.onTouchEvent(event)
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     fun tappedPiece(index: Int) {
-
-        val player = (this.game.currentPlayer as? Human) ?: return
-
-        val location = BoardLocation(index)
-
-        if (this.selectedIndex != null) {
-            if (location == BoardLocation(selectedIndex!!)) {
-                this.selectedIndex = null
-                return
-            }
+        if (!isEnabled || game.state != Game.State.InProgress) return
+        val player = game.currentPlayer as? Human ?: return
+        val target = BoardLocation(index)
+        if (player.occupiesSquareAt(target)) {
+            selectedIndex = if (selectedIndex == index) null else index
+            return
         }
-
-        if (player.occupiesSquareAt(location)) {
-            this.selectedIndex = index
+        val source = BoardLocation(selectedIndex ?: return)
+        if (game.board.getPiece(source)?.type == PieceType.king && source.y == target.y &&
+            kotlin.math.abs(source.x - target.x) == 2 && source.x == 4) {
+            player.performCastleMove(if (target.x == 6) CastleSide.kingSide else CastleSide.queenSide)
+            return
         }
-
         try {
-            player.movePiece(fromLocation = BoardLocation(selectedIndex!!), toLocation = location)
-        } catch (e: Player.PieceMoveErrorException) {
-            println(e.message)
-        } catch (e: Exception) {
-            println("something went wrong")
+            player.movePiece(source, target)
+        } catch (error: Player.PieceMoveErrorException) {
+            onMoveError(error.error)
         }
-
     }
 
-    // MARK: - Private
+    private val moveOrigins = mutableMapOf<Int, BoardLocation>()
+    private var captured: Piece? = null
+    private val animation = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 300
+        addUpdateListener { invalidate() }
+    }
 
-    fun drawBoard(canvas: Canvas?) {
-
-        val width = getWidth()
-        val height = getHeight()
-
-        this.squareSize = Math.min(getSquareSizeWidth(width), getSquareSizeHeight(height))
-
-        computeOrigins(width, height)
-
-        for (i in 0..64-1) {
-            val c = i % 8
-            val r = i / 8
-            val index = c + (r * 8)
-
-            val color = if ((c + r) % 2 == 0) android.graphics.Color.LTGRAY else android.graphics.Color.BLACK
-
-            val fill = Paint()
-            fill.color = color
-
-            val xCoord = getXCoord(c)
-            val yCoord = getYCoord(r)
-            val tileRect = Rect(
-                xCoord,  // left
-                yCoord,  // top
-                xCoord + squareSize,  // right
-                yCoord + squareSize // bottom
-            )
-
-            // Rect
-            //val squareSize = Size(getBounds(this)!!.width()/8, getBounds(this)!!.height()/8)
-            //val rect = Rect((gridX) * squareSize.width,(gridY) * squareSize.height, squareSize.width, squareSize.height)
-
-            canvas!!.drawRect(tileRect, fill)
-
-            try {
-                val pieceView = mPieceViews.first { it.location.index == index }
-                drawSpecificPiece(pieceView, tileRect, canvas)
-//                if (!pieceView.hasBeenUpdated) {
-//                }
-            } catch (e: Exception) {
-                // Prints collection error
-                println("Error: $e")
+    override fun onDraw(canvas: Canvas) {
+        val square = size.toFloat()
+        for (location in BoardLocation.all()) {
+            paint.color = when {
+                selectedIndex == location.index -> 0xffffcc66.toInt()
+                location.isDarkSquare -> 0xff72918a.toInt()
+                else -> 0xffebeee2.toInt()
             }
-
+            val x = leftEdge + column(location.x) * square
+            val y = topEdge + row(location.y) * square
+            canvas.drawRect(x, y, x + square, y + square, paint)
         }
 
-    }
-
-    fun drawSpecificPiece(pieceView: PieceView, rect: Rect, canvas: Canvas?) {
-        pieceView.clipBounds = rect
-        pieceView.draw(canvas)
-    }
-
-    fun drawPieces(canvas: Canvas?) {
-
-        for (pieceView in mPieceViews) {
-
-//            val rect = pieceView.location.getBoardLocationRect()
-//            pieceView.clipBounds = Rect(rect.left, rect.top, rect.right, rect.bottom)
-            pieceView.draw(canvas)
-
+        val progress = if (animation.isRunning) animation.animatedFraction else 1f
+        if (progress < 1f) {
+            captured?.let { drawPiece(canvas, it, it.location, 1f, (255 * (1f - progress)).toInt()) }
         }
-
-    }
-
-    fun getAlgebraicPosition(index: Int): String {
-        val gridX = index % 8
-        val gridY = index / 8
-        val boardAlpha = ('a'..'h').toList()
-
-        return "${boardAlpha[gridX]}${gridY + 1}"
-    }
-
-    fun addPiece(x: Int, y: Int, piece: Piece) {
-        val location = BoardLocation(x, y)
-        val pieceView = PieceView(
-            piece,
-            location,
-            this.context
-        )
-        mPieceViews.add(pieceView)
-    }
-
-    fun removePiece(tag: Int) {
-        pieceViewWithTag(tag)?.also {
-            removePieceView(it)
+        for (entry in game.board.squares) {
+            val piece = entry.piece ?: continue
+            drawPiece(canvas, piece, moveOrigins[piece.location.index] ?: piece.location, progress, 255)
         }
     }
 
-    fun removePieceView(pieceView: PieceView) {
-
-        mPieceViews.indexOf(pieceView).also { index ->
-            mPieceViews.removeAt(index)
+    private fun drawPiece(canvas: Canvas, piece: Piece, from: BoardLocation, progress: Float, alpha: Int) {
+        val white = piece.color == Color.white
+        val resource = when (piece.type) {
+            PieceType.king -> if (white) EngineR.drawable.whiteking else EngineR.drawable.blackking
+            PieceType.queen -> if (white) EngineR.drawable.whitequeen else EngineR.drawable.blackqueen
+            PieceType.bishop -> if (white) EngineR.drawable.whitebishop else EngineR.drawable.blackbishop
+            PieceType.knight -> if (white) EngineR.drawable.whiteknight else EngineR.drawable.blackknight
+            PieceType.rook -> if (white) EngineR.drawable.whiterook else EngineR.drawable.blackrook
+            PieceType.pawn -> if (white) EngineR.drawable.whitepawn else EngineR.drawable.blackpawn
         }
-
-        invalidate()
-
-    }
-
-    fun pieceViewWithTag(tag: Int): PieceView? {
-
-        for (pieceView in mPieceViews) {
-            if (pieceView.piece.tag == tag) {
-                return pieceView
-            }
-        }
-
-        return null
-    }
-
-    fun updatePieceViewSelectedStates() {
-
-        for (pieceView in mPieceViews) {
-            pieceView.pieceSelected = (pieceView.location.index == selectedIndex)
-        }
-        invalidate()
-    }
-
-    fun getSquareSizeWidth(width: Int): Int {
-        return width / 8
-    }
-
-    fun getSquareSizeHeight(height: Int): Int {
-        return height / 8
-    }
-
-    fun getXCoord(x: Int): Int {
-        return x0 + squareSize * if (flipped) 7 - x else x
-    }
-
-    fun getYCoord(y: Int): Int {
-        return y0 + squareSize * if (flipped) y else 7 - y
-    }
-
-    fun computeOrigins(width: Int, height: Int) {
-        this.x0 = (width - squareSize * 8) / 2
-        this.y0 = (height - squareSize * 8) / 2
-    }
-
-    fun tellAIToTakeGo() {
-        println("AI MAKING MOVE")
-        (game.currentPlayer as? AIPlayer)?.also { player -> player.makeMoveAsync() }
-    }
-
-    // GAME Listener
-
-    override fun gameDidChangeCurrentPlayer(game: Game) {
-        println(javaClass.enclosingMethod?.name)
-        this.selectedIndex = null
-
-        println("game changed player")
-
-        (game.currentPlayer as? AIPlayer)?.let {
-            Timer().schedule(object: TimerTask() {
-                override fun run() {
-                    tellAIToTakeGo()
-                }
-            }, 2000)
-        }
-    }
-
-    override fun gameWonByPlayer(game: Game, player: Player) {
-
-    }
-
-    override fun gameEndedInStaleMate(game: Game) {
-
+        val image = images.getOrPut(resource) { requireNotNull(AppCompatResources.getDrawable(context, resource)).mutate() }
+        val x = leftEdge + (size * (column(from.x) * (1 - progress) + column(piece.location.x) * progress)).toInt()
+        val y = topEdge + (size * (row(from.y) * (1 - progress) + row(piece.location.y) * progress)).toInt()
+        image.setBounds(x, y, x + size, y + size)
+        image.alpha = alpha
+        image.draw(canvas)
     }
 
     override fun gameWillBeginUpdates(game: Game) {
-
+        selectedIndex = null
+        moveOrigins.clear()
+        captured = null
+        animation.start()
     }
 
-    override fun gameDidAddPiece(game: Game) {
+    override fun gameDidChangeCurrentPlayer(game: Game) = onTurnChanged()
+    override fun gameWonByPlayer(game: Game, player: Player) = onTurnChanged()
+    override fun gameEndedInStaleMate(game: Game) = onTurnChanged()
 
+    override fun promotedTypeForPawn(location: BoardLocation, player: Human,
+        possiblePromotions: ArrayList<PieceType>, callback: (PieceType) -> Unit) {
+        isEnabled = false
+        onPromotion(location, possiblePromotions) {
+            isEnabled = true
+            callback(it)
+        }
+    }
+
+    override fun gameDidAddPiece(game: Game) = Unit
+    override fun gameDidMovePiece(game: Game, piece: Piece, toLocation: BoardLocation) {
+        moveOrigins[toLocation.index] = piece.location
     }
 
     override fun gameDidRemovePiece(game: Game, piece: Piece, location: BoardLocation) {
-        val pieceView = pieceViewWithTag(piece.tag) ?: return
-
-        //pieceView.mPieceImage!!.alpha = 0
-        this.removePiece(piece.tag)
-
-        println("pieceviews size after remove ${mPieceViews.count()}")
+        captured = piece
     }
-
-    override fun gameDidMovePiece(game: Game, piece: Piece, toLocation: BoardLocation) {
-        val pieceView = pieceViewWithTag(piece.tag) ?: return
-
-        pieceView.location = toLocation
-        lastTappedRect?.let { pieceView.clipBounds = it }
-        pieceView.hasBeenUpdated = true
-        lastTappedRect = null
-
-        invalidate()
-    }
-
-    override fun gameDidTransformPiece(game: Game, piece: Piece, toLocation: BoardLocation) {
-        println(javaClass.enclosingMethod?.name)
-        val pieceView = pieceViewWithTag(piece.tag) ?: return
-
-        pieceView.piece = piece
-
-    }
-
-    override fun gameDidEndUpdates(game: Game) {
-        println(javaClass.enclosingMethod?.name)
-    }
-
-    override fun promotedTypeForPawn(
-        location: BoardLocation,
-        player: Human,
-        possiblePromotions: ArrayList<Piece.PieceType>,
-        callback: (Piece.PieceType) -> Unit
-    ) {
-
-        println(javaClass.enclosingMethod?.name)
-
-    }
-
+    override fun gameDidTransformPiece(game: Game, piece: Piece, toLocation: BoardLocation) = Unit
+    override fun gameDidEndUpdates(game: Game) = Unit
 }
-

@@ -1,11 +1,5 @@
 package com.cortland.kotlinchess
 
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Rect
-
-
 class BoardStride(var x: Int, var y: Int)
 
 class BoardLocation {
@@ -35,24 +29,13 @@ class BoardLocation {
         get() = index / 8
 
     companion object {
-        private val TAG = BoardLocation::class.java.simpleName
+        private val locations = ArrayList((0..63).map { BoardLocation(it) })
 
-        private var allLocationsBacking: ArrayList<BoardLocation>? = null
-
-        fun all(): ArrayList<BoardLocation> {
-            return if (allLocationsBacking != null) {
-                allLocationsBacking!!
-            } else {
-                val locations = ArrayList<BoardLocation>()
-                (0..63).forEach {
-                    locations.add(BoardLocation(index = it))
-                }
-
-                allLocationsBacking = locations
-                allLocationsBacking!!
-            }
-        }
+        fun all(): ArrayList<BoardLocation> = locations
     }
+
+    val gridPosition: GridPosition
+        get() = GridPosition.values()[index]
 
     val columnString: String?
         get() = when (x) {
@@ -133,9 +116,9 @@ class BoardLocation {
         return BoardLocation(this.index + right.index)
     }
 
-    override operator fun equals(other: Any?): Boolean {
-        return this.index == (other as BoardLocation).index
-    }
+    override fun equals(other: Any?) = other is BoardLocation && index == other.index
+
+    override fun hashCode() = index
 
     fun incrementedBy(stride: BoardStride): BoardLocation {
 
@@ -159,19 +142,13 @@ class BoardLocation {
 
     constructor(index: Int) {
         this.index = index
-
-        //setPaint(x, y)
     }
 
     constructor(x: Int, y: Int) {
         this.index = x + (y * 8)
-
-        //setPaint(x, y)
     }
 
     constructor(gridPosition: GridPosition) {
         this.index = gridPosition.ordinal
-
-        //setPaint(x, y)
     }
 }

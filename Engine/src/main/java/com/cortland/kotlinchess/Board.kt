@@ -1,17 +1,11 @@
 package com.cortland.kotlinchess
 
-import android.util.Log
 import com.cortland.kotlinchess.Piece.PieceType
 import com.cortland.kotlinchess.Piece.PieceType.*
-import com.google.gson.Gson
 import kotlin.math.max
 import kotlin.math.min
 
-class Square {
-
-    var piece: Piece? = null
-
-}
+data class Square(var piece: Piece? = null)
 
 data class Board(var state: InitialState) {
 
@@ -71,6 +65,7 @@ data class Board(var state: InitialState) {
     // Pieces
 
     fun setPiece(piece: Piece, location: BoardLocation) {
+        lastAssignedPieceTag = max(lastAssignedPieceTag, piece.tag)
         this.squares[location.index].piece = piece
         this.squares[location.index].piece?.location = location
     }
@@ -93,7 +88,7 @@ data class Board(var state: InitialState) {
 
         val movingPiece = getPiece(fromLocation) ?: throw Exception("There is no piece on the board at (${fromLocation.x}, ${fromLocation.y})")
 
-        val operation = BoardOperation(BoardOperation.OperationType.movePiece, movingPiece, toLocation)
+        val operation = BoardOperation(BoardOperation.OperationType.movePiece, movingPiece.snapshot(), toLocation)
         operations.add(operation)
         
         val targetPiece = getPiece(toLocation)
@@ -109,7 +104,7 @@ data class Board(var state: InitialState) {
 
 
         // If the moving piece is a pawn, check whether it just made an en passent move, and remove the passed piece
-        if (movingPiece.type == pawn) {
+        if (movingPiece.type == pawn && targetPiece == null && fromLocation.x != toLocation.x) {
             val stride = fromLocation.strideTo(toLocation)
             val enPassentStride = BoardStride(stride.x, 0)
             val enPassentLocation = fromLocation.incrementedBy(stride = enPassentStride)
@@ -381,11 +376,11 @@ data class Board(var state: InitialState) {
         val rookPiece = getPiece(castleMove.rookStartLocation()) ?: return false
 
         // Check that the pieces are of the correct types
-        if (kingPiece.type != king) {
+        if (kingPiece.color != color || kingPiece.type != king) {
             return false
         }
 
-        if (rookPiece.type != rook) {
+        if (rookPiece.color != color || rookPiece.type != rook) {
             return false
         }
 
@@ -398,8 +393,6 @@ data class Board(var state: InitialState) {
         val rStart = min(castleMove.kingStartXPos, castleMove.rookStartXPos)
         val rEnd = max(castleMove.kingStartXPos, castleMove.rookStartXPos)
 
-        // TODO: come back and look at
-        // original: for xPos in rStart..<rEnd
         for (xPos in rStart until rEnd) {
 
             if (xPos == castleMove.kingStartXPos || xPos == castleMove.rookStartXPos) {
@@ -428,7 +421,7 @@ data class Board(var state: InitialState) {
                 continue
             }
 
-            var newBoard = this
+            val newBoard = cloneBoard()
             val newLocation = BoardLocation(xPos, castleMove.yPos)
             newBoard.movePiece(castleMove.kingStartLocation(), newLocation)
             if (newBoard.isColorInCheck(color)) {
@@ -439,8 +432,7 @@ data class Board(var state: InitialState) {
         return true
     }
 
-    // TODO: Original: @discardableResult internal mutating func performCastle(color: Color, side: CastleSide) -> [BoardOperation] {
-    internal fun performCastle(color: Color, side: CastleSide): List<BoardOperation> {
+    internal fun performCastle(color: Color, side: CastleSide): ArrayList<BoardOperation> {
 
         assert(canColorCastle(color, side) == true, {
             "$color is unable to castle on side $side. Call canColorCastle(color: side:) first"
@@ -451,7 +443,8 @@ data class Board(var state: InitialState) {
         val moveKingOperations = this.movePiece(castleMove.kingStartLocation(), castleMove.kingEndLocation())
         val moveRookOperations = this.movePiece(castleMove.rookStartLocation(), castleMove.rookEndLocation())
 
-        return moveKingOperations + moveRookOperations
+        moveKingOperations.addAll(moveRookOperations)
+        return moveKingOperations
     }
 
     fun getLocationsOfPromotablePawns(color: Color): ArrayList<BoardLocation> {
@@ -484,60 +477,22 @@ data class Board(var state: InitialState) {
 
     }
 
-    fun printBoardPieces() {
-
-        printBoard { square ->
-            var character: Char? = null
-
-            val piece = square.piece
-
-            when (piece?.type) {
-                pawn -> character = 'P'
-                rook -> character = 'R'
-                knight -> character = 'N'
-                bishop -> character = 'B'
-                queen -> character = 'Q'
-                king -> character = 'K'
-            }
-
-            character
-        }
+    // Match ASCIIBoard and SwiftChess, where K denotes a knight and G a king.
+    private fun Piece.asciiSymbol() = when (type) {
+        pawn -> 'P'
+        rook -> 'R'
+        knight -> 'K'
+        bishop -> 'B'
+        queen -> 'Q'
+        king -> 'G'
     }
 
-    fun printBoardState() {
+    fun printBoardPieces() = printBoard { it.piece?.asciiSymbol() }
 
-        printBoard { square ->
-            var character: Char? = null
-
-            var piece = square.piece
-
-            when(piece?.type) {
-                pawn -> {
-                    character = if (piece.color == Color.white) 'P' else 'p'
-                }
-                rook -> {
-                    character = if (piece.color == Color.white) 'R' else 'r'
-                }
-                knight -> {
-                    character = if (piece.color == Color.white) 'N' else 'n'
-                }
-                bishop -> {
-                    character = if (piece.color == Color.white) 'B' else 'b'
-                }
-                queen -> {
-                    character = if (piece.color == Color.white) 'Q' else 'q'
-                }
-                king -> {
-                    character = if (piece.color == Color.white) 'K' else 'k'
-                }
-                null -> {
-                    character = null
-                }
-            }
-
-            character
+    fun printBoardState() = printBoard { square ->
+        square.piece?.let { piece ->
+            if (piece.color == Color.white) piece.asciiSymbol() else piece.asciiSymbol().toLowerCase()
         }
-
     }
 
     fun printBoard(squarePrinter: (Square) -> Char?) {
@@ -557,8 +512,19 @@ data class Board(var state: InitialState) {
         println(printString)
     }
 
+    override fun equals(other: Any?) = other is Board && squares == other.squares
+
+    override fun hashCode() = squares.hashCode()
+
+    // Swift boards have value semantics. A simulated move must also own its pieces and flags.
     fun cloneBoard(): Board {
-        val JSON = Gson().toJson(this)
-        return Gson().fromJson(JSON, Board::class.java)
+        val copy = Board(InitialState.empty)
+        copy.state = state
+        copy.lastAssignedPieceTag = lastAssignedPieceTag
+        for ((index, square) in squares.withIndex()) {
+            val piece = square.piece ?: continue
+            copy.squares[index].piece = piece.snapshot()
+        }
+        return copy
     }
 }
