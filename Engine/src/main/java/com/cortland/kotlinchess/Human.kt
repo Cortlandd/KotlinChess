@@ -30,41 +30,27 @@ open class Human: Player {
         // Move the piece
         val operations = game.board.movePiece(fromLocation, toLocation)
 
-        // Make pawn promotions
-        val promotablePawnLocations = game.board.getLocationsOfPromotablePawns(color)
-        if (BuildConfig.DEBUG && promotablePawnLocations.count() >= 2) {
-            error("There should only be one pawn available for promotion at a time")
+        val pawnLocation = game.board.getLocationsOfPromotablePawns(color).firstOrNull()
+        if (pawnLocation == null) {
+            playerListener?.playerDidMakeMove(this, operations)
+            return
         }
-        if (promotablePawnLocations.count() > 0) {
 
-            val pawnLocation = promotablePawnLocations.first()
-
-            game.gameListener?.promotedTypeForPawn(pawnLocation, this, Piece.PieceType.possiblePawnPromotionResultingTypes()) {
-
-                val g = this.game ?: return@promotedTypeForPawn
-
-                // Change the piece
-                val newPiece = g.board.squares[pawnLocation.index].piece?.byChangingType(it)
-                g.board.setPiece(newPiece!!, pawnLocation)
-
-                // Add a transform piece operation
-                val modifyOperation = BoardOperation(
-                    BoardOperation.OperationType.transformPiece,
-                    newPiece,
-                    pawnLocation
-                )
-                operations.add(modifyOperation)
-
-                // Inform the delegate that we've finished
-                this.playerListener?.playerDidMakeMove(this, operations)
-            }
-
-        } else { // ... Or if no pawn promotions, end move
-
-            // Inform the delegate that we made a move
+        val pawn = checkNotNull(game.board.getPiece(pawnLocation))
+        val options = Piece.PieceType.possiblePawnPromotionResultingTypes()
+        fun promote(type: Piece.PieceType) {
+            // Ignore duplicate or stale replies from an asynchronous chooser.
+            if (this.game !== game || game.board.getPiece(pawnLocation) !== pawn) return
+            require(type in options)
+            val promoted = pawn.byChangingType(type)
+            game.board.setPiece(promoted, pawnLocation)
+            operations.add(BoardOperation(BoardOperation.OperationType.transformPiece, promoted, pawnLocation))
             playerListener?.playerDidMakeMove(this, operations)
         }
 
+        val listener = game.gameListener
+        if (listener == null) promote(Piece.PieceType.queen)
+        else listener.promotedTypeForPawn(pawnLocation, this, options, ::promote)
     }
 
     public fun performCastleMove(side: CastleSide) {

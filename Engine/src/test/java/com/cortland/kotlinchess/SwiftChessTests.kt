@@ -17,6 +17,18 @@ class SwiftChessTests {
 
     private fun computer(color: Color) = AIPlayer(color, AIConfiguration(AIConfiguration.Difficulty.hard))
 
+    @Test fun promotionWithoutAListenerCompletesTheTurn() {
+        val board = Board(Board.InitialState.empty)
+        board.setPiece(Piece(king, white), BoardLocation(e1))
+        board.setPiece(Piece(king, black), BoardLocation(e8))
+        board.setPiece(Piece(pawn, white, 9), BoardLocation(a7))
+        val game = Game(Human(white), Human(black), board)
+        game.play(a7, a8)
+        assertEquals(queen, board.getPiece(BoardLocation(a8))?.type)
+        assertEquals(9, board.getPiece(BoardLocation(a8))?.tag)
+        assertSame(game.blackPlayer, game.currentPlayer)
+    }
+
     @Test fun standardNotationRoundTripsAndOldDiagramsStillLoad() {
         val start = Board(Board.InitialState.newGame)
         val diagram = start.asciiState()
