@@ -22,4 +22,11 @@
     <string name="knight">Knight</string>
     <string name="rook">Rook</string>
     <string name="bishop">Bishop</string>
+    <string name="undo">Undo move</string>
+    <string name="restart">Restart game</string>
+    <string name="confirm_restart">Restart and discard this game?</string>
+    <string name="difficulty">Computer difficulty</string>
+    <string name="easy">Easy</string>
+    <string name="medium">Medium</string>
+    <string name="hard">Hard</string>
 </resources>

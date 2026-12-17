@@ -17,6 +17,33 @@ class SwiftChessTests {
 
     private fun computer(color: Color) = AIPlayer(color, AIConfiguration(AIConfiguration.Difficulty.hard))
 
+    @Test fun standardNotationRoundTripsAndOldDiagramsStillLoad() {
+        val start = Board(Board.InitialState.newGame)
+        val diagram = start.asciiState()
+        assertEquals("rnbqkbnr", diagram.lines().first())
+        assertEquals("RNBQKBNR", diagram.lines().last())
+        assertEquals(diagram, ASCIIBoard(diagram).board().asciiState())
+        val legacy = diagram.replace('K', 'G').replace('k', 'g').replace('N', 'K').replace('n', 'k')
+        assertEquals(diagram, ASCIIBoard(legacy).board().asciiState())
+        val single = "K" + "-".repeat(63)
+        assertEquals(king, ASCIIBoard(single).board().getPiece(BoardLocation(a8))?.type)
+        assertEquals(knight, ASCIIBoard(single, legacyNotation = true).board().getPiece(BoardLocation(a8))?.type)
+    }
+
+    @Test fun legalDestinationsExcludePinnedMovesAndIncludeCastling() {
+        val board = Board(Board.InitialState.empty)
+        board.setPiece(Piece(king, white), BoardLocation(e1))
+        board.setPiece(Piece(rook, white), BoardLocation(h1))
+        board.setPiece(Piece(knight, white), BoardLocation(e2))
+        board.setPiece(Piece(rook, black), BoardLocation(e8))
+        val before = board.cloneBoard()
+        assertTrue(board.legalMoveLocationsForPiece(BoardLocation(e2)).isEmpty())
+        assertTrue(BoardLocation(g1) in board.legalMoveLocationsForPiece(BoardLocation(e1)))
+        assertEquals(before, board)
+        board.setPiece(Piece(rook, black), BoardLocation(f8))
+        assertFalse(BoardLocation(g1) in board.legalMoveLocationsForPiece(BoardLocation(e1)))
+    }
+
     @Test fun gridPositionsAndPlayerEqualityMatchSwiftChess() {
         for (square in GridPosition.values()) assertEquals(square, BoardLocation(square).gridPosition)
         for (difficulty in AIConfiguration.Difficulty.values()) {
@@ -205,8 +232,8 @@ class SwiftChessTests {
 
     // Positions from SwiftChess 1.1.2 AIBehaviourTests.
     @Test fun blackDoesNotGiveAwayTheBishop() {
-        val board = ASCIIBoard("r-b-qb-r" + "ppg--ppp" + "-----k--" + "--------" +
-            "--pQP---" + "--------" + "PPG--PPP" + "RKB--BKR").board()
+        val board = ASCIIBoard("r-b-qb-r" + "ppk--ppp" + "-----n--" + "--------" +
+            "--pQP---" + "--------" + "PPK--PPP" + "RNB--BNR").board()
         val game = Game(computer(white), computer(black), board, black)
         (game.currentPlayer as AIPlayer).makeMoveSync()
         assertNotEquals(bishop, game.board.getPiece(BoardLocation(c5))?.type)
@@ -214,10 +241,10 @@ class SwiftChessTests {
 
     @Test fun blackTakesTheQueenWithAPawn() {
         val positions = listOf(
-            ("gp------" + "pp------" + "----p---" + "-----Q--" +
-                "----B---" + "--------" + "PP------" + "GP------") to f5,
-            ("------pg" + "---b--pp" + "----q---" + "-BpkPp--" +
-                "---PQ---" + "--------" + "PP------" + "GP------") to e4
+            ("kp------" + "pp------" + "----p---" + "-----Q--" +
+                "----B---" + "--------" + "PP------" + "KP------") to f5,
+            ("------pk" + "---b--pp" + "----q---" + "-BpnPp--" +
+                "---PQ---" + "--------" + "PP------" + "KP------") to e4
         )
         for ((position, target) in positions) {
             val game = Game(computer(white), computer(black), ASCIIBoard(position).board(), black)

@@ -3,6 +3,8 @@ package com.cortland.kotlinchess.example
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import androidx.appcompat.widget.Toolbar
+import com.cortland.kotlinchess.AI.AIConfiguration.Difficulty
 import androidx.appcompat.app.AlertDialog
 import com.cortland.kotlinchess.BoardLocation
 import com.cortland.kotlinchess.BoardLocation.GridPosition.*
@@ -74,6 +76,57 @@ class GameActivityTest {
     @Test @Config(qualifiers = "en-w320dp-h480dp-mdpi") fun smallEnglishScreen() = checkSmallScreen()
     @Test @Config(qualifiers = "es-w320dp-h480dp-mdpi") fun smallSpanishScreen() = checkSmallScreen()
     @Test @Config(qualifiers = "fr-w320dp-h480dp-mdpi") fun smallFrenchScreen() = checkSmallScreen()
+
+    @Test fun chooseComputerDifficultyFromMenu() {
+        val menu = Robolectric.buildActivity(MainActivity::class.java).setup()
+        menu.get().findViewById<View>(R.id.playComputer).performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.listView.performItemClick(null, 1, 1)
+        main.idle()
+        val intent = shadowOf(menu.get()).nextStartedActivity
+        assertEquals(Difficulty.medium, intent.getSerializableExtra(GameActivity.DIFFICULTY))
+        menu.pause().stop().destroy()
+    }
+
+    @Test fun undoCancelsComputerAndRestartClearsHistory() {
+        val controller = start(Game.GameType.humanVsComputer)
+        val activity = controller.get()
+        val board = activity.findViewById<BoardView>(R.id.boardView)
+        val toolbar = activity.findViewById<Toolbar>(R.id.toolbar)
+        val initial = board.game.board.cloneBoard()
+        board.tappedPiece(e2.ordinal)
+        board.tappedPiece(e4.ordinal)
+        main.idleFor(100, TimeUnit.MILLISECONDS)
+        assertTrue(toolbar.menu.performIdentifierAction(R.id.undo, 0))
+        main.idleFor(2, TimeUnit.SECONDS)
+        assertEquals(initial, board.game.board)
+        assertEquals(Color.white, board.game.currentPlayer.color)
+        board.tappedPiece(d2.ordinal)
+        board.tappedPiece(d4.ordinal)
+        waitForTurn(board.game, Color.white)
+        assertTrue(toolbar.menu.performIdentifierAction(R.id.restart, 0))
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        main.idleFor(1, TimeUnit.SECONDS)
+        assertEquals(initial, board.game.board)
+        assertFalse(toolbar.menu.findItem(R.id.undo).isEnabled)
+        controller.pause().stop().destroy()
+    }
+
+    @Test fun undoAfterComputerReplyReturnsToLastHumanDecision() {
+        val controller = start(Game.GameType.humanVsComputer)
+        val activity = controller.get()
+        val board = activity.findViewById<BoardView>(R.id.boardView)
+        val initial = board.game.board.cloneBoard()
+        board.tappedPiece(e2.ordinal)
+        board.tappedPiece(e4.ordinal)
+        waitForTurn(board.game, Color.white)
+        val toolbar = activity.findViewById<Toolbar>(R.id.toolbar)
+        assertTrue(toolbar.menu.performIdentifierAction(R.id.undo, 0))
+        assertEquals(initial, board.game.board)
+        assertEquals(Color.white, board.game.currentPlayer.color)
+        controller.pause().stop().destroy()
+    }
 
     @Test fun humanMoveTriggersOneComputerReply() {
         val controller = start(Game.GameType.humanVsComputer)

@@ -251,6 +251,23 @@ data class Board(var state: InitialState) {
         return locations
     }
 
+    /** Destinations that keep the moving side's king safe, including castling. */
+    fun legalMoveLocationsForPiece(location: BoardLocation): List<BoardLocation> {
+        val piece = getPiece(location) ?: return emptyList()
+        val moves = BoardLocation.all().filterTo(ArrayList()) {
+            piece.movement.canPieceMove(location, it, this, accountForCheckState = true)
+        }
+        if (piece.type == king) {
+            for (side in CastleSide.values()) {
+                val castle = CastleMove(piece.color, side)
+                if (location == castle.kingStartLocation() && canColorCastle(piece.color, side)) {
+                    moves.add(castle.kingEndLocation())
+                }
+            }
+        }
+        return moves
+    }
+
     fun isColorInStalemate(color: Color): Boolean {
         return !isColorAbleToMove(color) && !isColorInCheckMate(color)
     }
@@ -477,39 +494,32 @@ data class Board(var state: InitialState) {
 
     }
 
-    // Match ASCIIBoard and SwiftChess, where K denotes a knight and G a king.
     private fun Piece.asciiSymbol() = when (type) {
         pawn -> 'P'
         rook -> 'R'
-        knight -> 'K'
+        knight -> 'N'
         bishop -> 'B'
         queen -> 'Q'
-        king -> 'G'
+        king -> 'K'
     }
 
     fun printBoardPieces() = printBoard { it.piece?.asciiSymbol() }
 
-    fun printBoardState() = printBoard { square ->
+    fun asciiState() = formatBoard { square ->
         square.piece?.let { piece ->
             if (piece.color == Color.white) piece.asciiSymbol() else piece.asciiSymbol().toLowerCase()
         }
     }
 
-    fun printBoard(squarePrinter: (Square) -> Char?) {
+    fun printBoardState() = println(asciiState())
 
-        var printString = StringBuilder()
+    fun printBoard(squarePrinter: (Square) -> Char?) = println(formatBoard(squarePrinter))
 
-        for (y in (0..7).reversed()) {
-            for (x in 0..7) {
-                val index = y * 8 + x
-                val character = squarePrinter(squares[index])
-                printString.append(character ?: "-")
-            }
-
-            printString.append("\n")
+    private fun formatBoard(squarePrinter: (Square) -> Char?) = buildString {
+        for (y in 7 downTo 0) {
+            for (x in 0..7) append(squarePrinter(squares[y * 8 + x]) ?: '-')
+            if (y != 0) append('\n')
         }
-
-        println(printString)
     }
 
     override fun equals(other: Any?) = other is Board && squares == other.squares

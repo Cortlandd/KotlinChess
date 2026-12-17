@@ -16,9 +16,19 @@ Set `ANDROID_HOME` or `sdk.dir` in `local.properties`. On Windows, use `gradlew.
 ```
 
 Choose two players, play against the computer, or watch two computers play.
-Tap a piece and then its destination. Tap the selected piece again to deselect it.
+Tap a piece to see its legal destinations. Tap a marked square to move. Tap the selected piece again to deselect it.
 To castle, use the available castling button or move the king two squares.
 When a pawn reaches the last rank, choose a queen, knight, rook or bishop.
+The toolbar menu lets you restart or undo a move. Against the computer, undo
+returns to your previous turn, including when the computer is still thinking.
+
+## Board notation
+
+Following [SwiftChess PR #20](https://github.com/SteveBarnegren/SwiftChess/pull/20),
+`ASCIIBoard` and `board.asciiState()` use K/k for kings and N/n for knights.
+Uppercase represents White. Diagrams with G/g automatically use the older SwiftChess
+convention. For an old diagram containing knights but no kings, pass
+`ASCIIBoard(pieces = diagram, legacyNotation = true)`.
 
 ## Save and restore
 

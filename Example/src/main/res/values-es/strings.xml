@@ -22,4 +22,11 @@
     <string name="knight">Caballo</string>
     <string name="rook">Torre</string>
     <string name="bishop">Alfil</string>
+    <string name="undo">Deshacer jugada</string>
+    <string name="restart">Reiniciar partida</string>
+    <string name="confirm_restart">¿Reiniciar y descartar esta partida?</string>
+    <string name="difficulty">Nivel de la computadora</string>
+    <string name="easy">Fácil</string>
+    <string name="medium">Medio</string>
+    <string name="hard">Difícil</string>
 </resources>

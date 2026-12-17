@@ -3,6 +3,7 @@ package com.cortland.kotlinchess.example
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.MotionEvent
+import com.cortland.kotlinchess.ASCIIBoard
 import com.cortland.kotlinchess.Board
 import com.cortland.kotlinchess.Game
 import com.cortland.kotlinchess.Human
@@ -30,6 +31,21 @@ class BoardViewTest {
             view.dispatchTouchEvent(event)
             event.recycle()
         }
+    }
+
+    @Test fun cancelledOrDraggedTouchDoesNotMoveAPiece() {
+        view.layout(0, 0, 640, 640)
+        tap(360, 520)
+        for (action in listOf(MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP)) {
+            val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 360f, 360f, 0)
+            val end = MotionEvent.obtain(0, 0, action, 360f, 440f, 0)
+            view.dispatchTouchEvent(down)
+            view.dispatchTouchEvent(end)
+            down.recycle()
+            end.recycle()
+        }
+        assertEquals(e2.ordinal, view.selectedIndex)
+        assertEquals(Color.white, view.game.currentPlayer.color)
     }
 
     @Test fun wideViewMapsTapsToTheDrawnSquares() {
@@ -103,6 +119,26 @@ class BoardViewTest {
         assertEquals(3, board.getPiece(BoardLocation(a8))?.tag)
         assertEquals(Piece.PieceType.knight, board.getPiece(BoardLocation(a8))?.type)
         assertEquals(Color.black, view.game.currentPlayer.color)
+    }
+
+    @Test fun swiftChessIssue15ResolvesNge7FromTheCorrectKnight() {
+        // After 10. f4, both black knights can move to e7. The piece on g6 is a pawn.
+        val board = ASCIIBoard(
+            "r---k-nr" + "pb-q-pbp" + "-pnp--p-" + "--pNp---" +
+            "--P--P--" + "-P-P--P-" + "PB-QP-BP" + "R---K-NR"
+        ).board()
+        view.game = Game(Human(Color.white), Human(Color.black), board, Color.black)
+        view.layout(0, 0, 1200, 640)
+        tap(800, 200) // g6
+        tap(640, 120) // e7
+        assertEquals(g6.ordinal, view.selectedIndex)
+        assertNull(board.getPiece(BoardLocation(e7)))
+        tap(800, 40) // g8
+        tap(640, 120)
+        assertNull(board.getPiece(BoardLocation(g8)))
+        assertEquals(Piece.PieceType.knight, board.getPiece(BoardLocation(e7))?.type)
+        assertEquals(Piece.PieceType.knight, board.getPiece(BoardLocation(c6))?.type)
+        assertEquals(Color.white, view.game.currentPlayer.color)
     }
 
     @Test fun castleByTappingKingAndDestination() {

@@ -22,4 +22,11 @@
     <string name="knight">Cavalier</string>
     <string name="rook">Tour</string>
     <string name="bishop">Fou</string>
+    <string name="undo">Annuler le coup</string>
+    <string name="restart">Recommencer la partie</string>
+    <string name="confirm_restart">Recommencer et abandonner cette partie ?</string>
+    <string name="difficulty">Niveau de l’ordinateur</string>
+    <string name="easy">Facile</string>
+    <string name="medium">Moyen</string>
+    <string name="hard">Difficile</string>
 </resources>

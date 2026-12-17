@@ -1,13 +1,13 @@
 package com.cortland.kotlinchess
 
-import android.util.Log
 import com.cortland.kotlinchess.Piece.PieceType.*
 import com.cortland.kotlinchess.Color.*
 import kotlin.math.min
 
 fun transformASCIIBoardInput(input: String): String {
 
-    var boardArt = input.replace(" ", "")
+    val boardArt = input.filterNot { it.isWhitespace() }
+    require(boardArt.length == 64) { "ASCII boards need exactly 64 squares" }
 
     var transformedArt = StringBuilder()
 
@@ -21,116 +21,45 @@ fun transformASCIIBoardInput(input: String): String {
     return transformedArt.toString()
 }
 
-data class ASCIIBoard(var pieces: String = "", var colors: String = "") {
-
-    var artString: String
-    var stringContainsColors: Boolean = false
-
-    init {
-
-        var artString = ""
-
-        if (pieces != "") {
-            artString = pieces
-        } else if (colors != "") {
-            artString = colors
-        }
-
-        // Transform
-        artString = transformASCIIBoardInput(artString)
-
-        if (BuildConfig.DEBUG && artString.count() != 64) {
-            error("ASCII board art must be 128 characters long")
-        }
-
-        this.artString = artString
-        if (pieces != "") {
-            this.stringContainsColors = false
-        } else if (colors != "") {
-            this.stringContainsColors = true
-        }
-    }
+data class ASCIIBoard @JvmOverloads constructor(
+    var pieces: String = "",
+    var colors: String = "",
+    // Before SwiftChess PR 20, G was a king and K was a knight.
+    val legacyNotation: Boolean = pieces.contains('G', ignoreCase = true)
+) {
+    var artString = transformASCIIBoardInput(pieces.ifEmpty { colors })
+    var stringContainsColors = pieces.isEmpty()
 
     fun board(): Board {
-        var boardArt = artString
-
-        // We only care about colours, not piece types, so just make pawns
-        if (stringContainsColors) {
-            boardArt = boardArt.replace('B', 'p')
-            boardArt = boardArt.replace('W', 'P')
+        val board = Board(Board.InitialState.empty)
+        for ((index, symbol) in artString.withIndex()) {
+            val character = if (stringContainsColors) {
+                when (symbol) {
+                    'B' -> 'p'
+                    'W' -> 'P'
+                    else -> symbol
+                }
+            } else symbol
+            piece(character)?.let { board.setPiece(it, BoardLocation(index)) }
         }
-
-        var board = Board(state = Board.InitialState.empty)
-
-        // Clear all pieces on the board
-        BoardLocation.all().forEach {
-            board.removePiece(it)
-        }
-
-        // Setup pieces from ascii art
-        (0..63).forEach { n ->
-            val character = boardArt[n]
-
-            val piece = piece(character)
-
-            if (piece != null) {
-                board.setPiece(piece, BoardLocation(n))
-            }
-        }
-
         return board
     }
 
     fun piece(character: Char): Piece? {
-
-        var piece: Piece?
-
-        when (character) {
-            'R' ->
-            piece = Piece(rook, white)
-            'K' ->
-            piece = Piece(knight, white)
-            'B' ->
-            piece = Piece(bishop, white)
-            'Q' ->
-            piece = Piece(queen, white)
-            'G' ->
-            piece = Piece(king, white)
-            'P' ->
-            piece = Piece(pawn, white)
-            'r' ->
-            piece = Piece(rook, black)
-            'k' ->
-            piece = Piece(knight, black)
-            'b' ->
-            piece = Piece(bishop, black)
-            'q' ->
-            piece = Piece(queen, black)
-            'g' ->
-            piece = Piece(king, black)
-            'p' ->
-            piece = Piece(pawn, black)
-            else ->
-            piece = null
+        val type = when (character.toUpperCase()) {
+            'R' -> rook
+            'N' -> knight
+            'B' -> bishop
+            'Q' -> queen
+            'K' -> if (legacyNotation) knight else king
+            'G' -> if (legacyNotation) king else return null
+            'P' -> pawn
+            else -> return null
         }
-
-        return piece
+        return Piece(type, if (character.isUpperCase()) white else black)
     }
 
-    fun indexOfCharacter(character: Char): Int {
-
-        var index: Int?
-
-        artString.indexOf(character).let { idx ->
-            index = idx
-        }
-
-        if (BuildConfig.DEBUG && index == null) {
-            error("Unable to find index of character: $character")
-        }
-
-        return index!!
-    }
+    fun indexOfCharacter(character: Char) = artString.indexOf(character)
 
     fun locationOfCharacter(character: Char): BoardLocation {
 

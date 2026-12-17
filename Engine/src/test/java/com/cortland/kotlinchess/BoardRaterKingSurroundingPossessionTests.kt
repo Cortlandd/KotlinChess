@@ -48,7 +48,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - * * * - - -" +
-                "- - * G * - - -" +
+                "- - * K * - - -" +
                 "- - * * * - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" )
@@ -65,7 +65,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "* * - - - - - -" +
-                "G * - - - - - -" )
+                "K * - - - - - -" )
 
         assertSurroundingSpacesAreCorrect(white, board)
     }
@@ -79,14 +79,14 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - * *" +
-                "- - - - - - * G" )
+                "- - - - - - * K" )
 
         assertSurroundingSpacesAreCorrect(white, board)
     }
 
     @Test fun testWhiteKingSurroundingSpacesReturnsCorrectIndexesInTopLeft() {
 
-        var board = ASCIIBoard(pieces = "G * - - - - - -" +
+        var board = ASCIIBoard(pieces = "K * - - - - - -" +
         "* * - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
@@ -100,7 +100,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testWhiteKingSurroundingSpacesReturnsCorrectIndexesInTopRight() {
 
-        var board = ASCIIBoard(pieces = "- - - - - - * G" +
+        var board = ASCIIBoard(pieces = "- - - - - - * K" +
         "- - - - - - * *" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
@@ -118,7 +118,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - * * * - - -" +
-                "- - * g * - - -" +
+                "- - * k * - - -" +
                 "- - * * * - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" )
@@ -135,7 +135,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "* * - - - - - -" +
-                "g * - - - - - -" )
+                "k * - - - - - -" )
 
         assertSurroundingSpacesAreCorrect(black, board)
     }
@@ -149,14 +149,14 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - * *" +
-                "- - - - - - * g" )
+                "- - - - - - * k" )
 
         assertSurroundingSpacesAreCorrect(black, board)
     }
 
     @Test fun testBlackKingSurroundingSpacesReturnsCorrectIndexesInTopLeft() {
 
-        var board = ASCIIBoard(pieces = "g * - - - - - -" +
+        var board = ASCIIBoard(pieces = "k * - - - - - -" +
         "* * - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
@@ -170,7 +170,7 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testBlackKingSurroundingSpacesReturnsCorrectIndexesInTopRight() {
 
-        var board = ASCIIBoard(pieces = "- - - - - - * g" +
+        var board = ASCIIBoard(pieces = "- - - - - - * k" +
         "- - - - - - * *" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
@@ -186,23 +186,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatGreaterOpponentPossessionOfOurKingSurroundingsResultsInLowerRating() {
 
-        var lowRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var lowRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "r - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
-        var highRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var highRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "r - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var lowRating = boardRater.ratingFor(lowRatingBoard.board(), white)
         var highRating = boardRater.ratingFor(highRatingBoard.board(), white)
@@ -212,23 +212,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatGreaterPossessionOfOurKingSurroundingsResultsInHigherRating() {
 
-        var lowRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var lowRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "R - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var highRatingBoard = ASCIIBoard(pieces = "- - - - - - - -" +
-        "- - - - g - - -" +
+        "- - - - k - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "R - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var lowRating = boardRater.ratingFor(lowRatingBoard.board(), white)
         var highRating = boardRater.ratingFor(highRatingBoard.board(), white)
@@ -238,23 +238,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatGreaterPossessionOfOpponentKingSurroundingsResultsInHigherRating() {
 
-        var lowRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var lowRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "R - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
-        var highRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var highRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "R - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var lowRating = boardRater.ratingFor(lowRatingBoard.board(), white)
         var highRating = boardRater.ratingFor(highRatingBoard.board(), white)
@@ -264,23 +264,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatGreaterOpponentPossessionOfOpponentKingSurroundingsResultsInLowerRating() {
 
-        var lowRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var lowRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "r - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
-        var highRatingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var highRatingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "r - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var lowRating = boardRater.ratingFor(lowRatingBoard.board(), white)
         var highRating = boardRater.ratingFor(highRatingBoard.board(), white)
@@ -290,23 +290,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatBlackandWhiteRatingsAreTheSame() {
 
-        var board = ASCIIBoard(pieces = "- - - - g - - -" +
+        var board = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "Q - - - - - - b" +
                 "R - - - p - - q" +
-                "- k - - G - K -" )
+                "- n - - K - N -" )
 
-        var invertedBoard = ASCIIBoard(pieces = "- - - - G - - -" +
+        var invertedBoard = ASCIIBoard(pieces = "- - - - K - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "q - - - - - - B" +
                 "r - - - P - - Q" +
-                "- K - - g - k -" )
+                "- N - - k - n -" )
 
         var rating = boardRater.ratingFor(board.board(), white)
         var invertedRating = boardRater.ratingFor(invertedBoard.board(), black)
@@ -316,14 +316,14 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatPiecesSurroundingOwnKingResultsInPositiveRatingForWhite() {
 
-        var board = ASCIIBoard(pieces = "- - - - g - - -" +
+        var board = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - P P P - -" +
-                "- - - P G P - -" )
+                "- - - P K P - -" )
 
         var rating = boardRater.ratingFor(board.board(), white)
         assertTrue(rating > 0)
@@ -331,14 +331,14 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatPiecesSurroundingOwnKingResultsInPositiveRatingForBlack() {
 
-        var board = ASCIIBoard(pieces = "- - - p g p - -" +
+        var board = ASCIIBoard(pieces = "- - - p k p - -" +
         "- - - p p p - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var rating = boardRater.ratingFor(board.board(), black)
         assertTrue(rating > 0)
@@ -346,23 +346,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatPiecesSurroundingOpponentKingResultsInMoreNegativeRatingForWhite() {
 
-        var openKingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var openKingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
-        var surroundedKingBoard = ASCIIBoard(pieces = "- - - p g p - -" +
+        var surroundedKingBoard = ASCIIBoard(pieces = "- - - p k p - -" +
         "- - - p p p - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
         var openKingRating = boardRater.ratingFor(openKingBoard.board(), white)
         var surroundedKingRating = boardRater.ratingFor(surroundedKingBoard.board(), white)
@@ -372,23 +372,23 @@ class BoardRaterKingSurroundingPossessionTests: TestCase() {
 
     @Test fun testThatPiecesSurroundingOpponentKingResultsInMoreNegativeRatingForBlack() {
 
-        var openKingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var openKingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
-                "- - - - G - - -" )
+                "- - - - K - - -" )
 
-        var surroundedKingBoard = ASCIIBoard(pieces = "- - - - g - - -" +
+        var surroundedKingBoard = ASCIIBoard(pieces = "- - - - k - - -" +
         "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - P P P - -" +
-                "- - - P G P - -" )
+                "- - - P K P - -" )
 
         var openKingRating = boardRater.ratingFor(openKingBoard.board(), black)
         var surroundedKingRating = boardRater.ratingFor(surroundedKingBoard.board(), black)

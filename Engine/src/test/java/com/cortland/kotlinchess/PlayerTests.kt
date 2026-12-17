@@ -76,7 +76,7 @@ class PlayerTests: TestCase() {
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
-                    "G - - - Q - - r" +
+                    "K - - - Q - - r" +
                     "- - - - - - - -" )
 
         val queenLocation = board.locationOfCharacter('Q')

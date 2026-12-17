@@ -26,9 +26,12 @@ class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), 
             captured = null
             invalidate()
         }
+    private var destinations = emptySet<Int>()
     var selectedIndex: Int? = null
         set(value) {
             field = value
+            destinations = if (value == null) emptySet() else
+                game.board.legalMoveLocationsForPiece(BoardLocation(value)).map { it.index }.toSet()
             invalidate()
         }
     var flipped = false
@@ -90,10 +93,15 @@ class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), 
             return
         }
         val source = BoardLocation(selectedIndex ?: return)
-        if (game.board.getPiece(source)?.type == PieceType.king && source.y == target.y &&
-            kotlin.math.abs(source.x - target.x) == 2 && source.x == 4) {
-            player.performCastleMove(if (target.x == 6) CastleSide.kingSide else CastleSide.queenSide)
-            return
+        if (game.board.getPiece(source)?.type == PieceType.king) {
+            for (side in CastleSide.values()) {
+                val castle = CastleMove(player.color, side)
+                if (source == castle.kingStartLocation() && target == castle.kingEndLocation()) {
+                    if (index in destinations) player.performCastleMove(side)
+                    else onMoveError(Player.PieceMoveError.pieceUnableToMoveToLocation)
+                    return
+                }
+            }
         }
         try {
             player.movePiece(source, target)
@@ -120,6 +128,15 @@ class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), 
             val x = leftEdge + column(location.x) * square
             val y = topEdge + row(location.y) * square
             canvas.drawRect(x, y, x + square, y + square, paint)
+            if (location.index in destinations) {
+                val occupied = game.board.getPiece(location) != null
+                paint.color = 0xcc16543a.toInt()
+                paint.style = if (occupied) Paint.Style.STROKE else Paint.Style.FILL
+                paint.strokeWidth = square * 0.07f
+                val radius = square * if (occupied) 0.46f else 0.14f
+                canvas.drawCircle(x + square / 2, y + square / 2, radius, paint)
+                paint.style = Paint.Style.FILL
+            }
         }
 
         val progress = if (animation.isRunning) animation.animatedFraction else 1f

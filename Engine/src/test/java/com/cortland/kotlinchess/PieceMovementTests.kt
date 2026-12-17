@@ -198,14 +198,14 @@ class PieceMovementTests {
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
-                    "- - - - g - - -" +
-                    "- - - G - - - -" +
+                    "- - - - k - - -" +
+                    "- - - K - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -"
         )
 
-        var pieceIndex = board.indexOfCharacter('G')
-        var kingIndex = board.indexOfCharacter('g')
+        var pieceIndex = board.indexOfCharacter('K')
+        var kingIndex = board.indexOfCharacter('k')
 
         var movement = PieceMovementKing()
         assertFalse(
@@ -362,14 +362,14 @@ class PieceMovementTests {
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
-                    "R - - - g - - -" +
+                    "R - - - k - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -"
         )
 
         var pieceIndex = board.indexOfCharacter('R')
-        var kingIndex = board.indexOfCharacter('g')
+        var kingIndex = board.indexOfCharacter('k')
 
         var movement = PieceMovementRook()
         assertFalse(
@@ -501,7 +501,7 @@ class PieceMovementTests {
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - ! - - - -" +
-                    "- - - K - - - -" +
+                    "- - - N - - - -" +
                     "- - - P - - - -" +
                     "- - - - - - - -"
         )
@@ -516,7 +516,7 @@ class PieceMovementTests {
             pieces =
             "- - - - - - - -" +
                     "- - - p - - - -" +
-                    "- - - k - - - -" +
+                    "- - - n - - - -" +
                     "- - - ! - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
@@ -836,14 +836,14 @@ class PieceMovementTests {
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
-                    "- - - - g - - -" +
+                    "- - - - k - - -" +
                     "- - - P - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -"
         )
 
         var pieceIndex = board.indexOfCharacter('P')
-        var kingIndex = board.indexOfCharacter('g')
+        var kingIndex = board.indexOfCharacter('k')
 
         var movement = PieceMovementPawn()
         assertFalse(
@@ -967,14 +967,14 @@ class PieceMovementTests {
     fun testWhitePawnCanTakeOpponentUsingEnPassant() {
 
         var board = ASCIIBoard(pieces =
-                    "- - - - - - - g" +
+                    "- - - - - - - k" +
                     "p - - - - - - -" +
                     "+ - - - - - - -" +
                     "* P - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
                     "- - - - - - - -" +
-                    "- - - - - - - G"
+                    "- - - - - - - K"
         )
 
         var game = makeGame(board = board.board(), colorToMove = black)
@@ -1018,14 +1018,14 @@ class PieceMovementTests {
     @Test fun testBlackPawnCanTakeOpponentUsingEnPassant() {
 
         var board = ASCIIBoard(pieces =
-                "- - - - - - - g" +
+                "- - - - - - - k" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "* p - - - - - -" +
                 "+ - - - - - - -" +
                 "P - - - - - - -" +
-                "- - - - - - - G" )
+                "- - - - - - - K" )
 
         var boardCopy = board.board().cloneBoard()
 
@@ -1064,14 +1064,14 @@ class PieceMovementTests {
     @Test fun testWhitePawnCannotTakeOpponentUsingEnPassantIfMoveNotMadeImmediately() {
 
         var board = ASCIIBoard(pieces =
-                "- - - - - - - g" +
+                "- - - - - - - k" +
                 "p - - - - - - %" +
                 "+ - - - - - - -" +
                 "* P - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - -" +
                 "- - - - - - - &" +
-                "- - - - - - - G" )
+                "- - - - - - - K" )
 
         var game = makeGame( board = board.board(), colorToMove = black)
         var whitePlayer = game.whitePlayer as Human
@@ -1089,14 +1089,14 @@ class PieceMovementTests {
 
         // White moves king
         try {
-            whitePlayer.movePiece(board.locationOfCharacter('G'), board.locationOfCharacter('&'))
+            whitePlayer.movePiece(board.locationOfCharacter('K'), board.locationOfCharacter('&'))
         } catch (e: Exception) {
             error(e)
         }
 
         // Black moves king
         try {
-            blackPlayer.movePiece(board.locationOfCharacter('g'), board.locationOfCharacter('%'))
+            blackPlayer.movePiece(board.locationOfCharacter('k'), board.locationOfCharacter('%'))
         } catch (e: Exception) {
             error(e)
         }

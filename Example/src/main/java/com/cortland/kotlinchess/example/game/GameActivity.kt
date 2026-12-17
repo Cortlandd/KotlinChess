@@ -1,10 +1,14 @@
 package com.cortland.kotlinchess.example.game
 
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.cortland.kotlinchess.*
 import com.cortland.kotlinchess.AI.AIConfiguration
 import com.cortland.kotlinchess.AI.AIPlayer
@@ -16,11 +20,20 @@ import kotlinx.android.synthetic.main.content_game.*
 class GameActivity : AppCompatActivity() {
     companion object {
         const val MODE = "mode"
+        const val DIFFICULTY = "difficulty"
         private const val GAME = "game"
         private const val SELECTION = "selection"
         private const val PROMOTION = "promotion"
     }
 
+    class History : ViewModel() {
+        val positions = mutableListOf<String>()
+    }
+
+    private val history by lazy {
+        ViewModelProvider(this, ViewModelProvider.NewInstanceFactory()).get(History::class.java).positions
+    }
+    private var humanTurn = false
     private val game get() = boardView.game
     private val takeTurn = Runnable { (game.currentPlayer as? AIPlayer)?.makeMoveAsync() }
     private var promotionTarget: Int? = null
@@ -35,6 +48,8 @@ class GameActivity : AppCompatActivity() {
         boardView.game = savedInstanceState?.getString(GAME)?.let { Game.fromJson(it) } ?: newGame(mode)
         boardView.selectedIndex = savedInstanceState?.getInt(SELECTION, -1)?.takeIf { it >= 0 }
         boardView.onTurnChanged = {
+            // In a computer game undo returns to the player's last decision.
+            if (humanTurn) history.add(turnStart)
             updateTurn()
             scheduleComputer()
         }
@@ -60,6 +75,7 @@ class GameActivity : AppCompatActivity() {
             dialog = AlertDialog.Builder(this).setTitle(R.string.promote)
                 .setCancelable(false).setItems(labels.toTypedArray()) { _, index ->
                     promotionTarget = null
+                    dialog = null
                     choose(options[index])
                 }.show()
         }
@@ -70,10 +86,52 @@ class GameActivity : AppCompatActivity() {
     }
 
     private fun newGame(mode: GameType): Game {
-        fun computer(color: Color) = AIPlayer(color, AIConfiguration(AIConfiguration.Difficulty.hard))
+        val level = intent.getSerializableExtra(DIFFICULTY) as? AIConfiguration.Difficulty
+            ?: AIConfiguration.Difficulty.hard
+        fun computer(color: Color) = AIPlayer(color, AIConfiguration(level))
         val white = if (mode == GameType.computerVsComputer) computer(Color.white) else Human(Color.white)
         val black = if (mode == GameType.humanVsHuman) Human(Color.black) else computer(Color.black)
         return Game(white, black)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.game, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(R.id.undo).isEnabled = history.isNotEmpty()
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.undo -> if (history.isNotEmpty()) {
+                val restored = Game.fromJson(history.last()) ?: return false
+                history.removeAt(history.lastIndex)
+                replaceGame(restored)
+            }
+            R.id.restart -> {
+                stopComputer()
+                dialog = AlertDialog.Builder(this).setMessage(R.string.confirm_restart)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.restart) { _, _ ->
+                        history.clear()
+                        replaceGame(newGame(game.gameType()))
+                    }
+                    .setOnDismissListener { if (!isFinishing && !isDestroyed) scheduleComputer() }
+                    .show()
+            }
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    private fun replaceGame(replacement: Game) {
+        stopComputer()
+        boardView.game = replacement
+        updateTurn()
+        scheduleComputer()
     }
 
     private fun castle(side: CastleSide) {
@@ -84,6 +142,8 @@ class GameActivity : AppCompatActivity() {
         // Save a completed position. If the activity rotates during promotion, replay the tap.
         turnStart = game.toJson()
         val player = game.currentPlayer
+        humanTurn = player is Human
+        invalidateOptionsMenu()
         val playing = game.state == Game.State.InProgress
         fun visibility(side: CastleSide) =
             if (playing && player is Human && game.board.canColorCastle(player.color, side))
@@ -113,6 +173,7 @@ class GameActivity : AppCompatActivity() {
 
     private fun scheduleComputer() {
         boardView.removeCallbacks(takeTurn)
+        if (dialog?.isShowing == true) return
         if (game.state == Game.State.InProgress && game.currentPlayer is AIPlayer) {
             boardView.postDelayed(takeTurn, 1000)
         }
@@ -123,9 +184,13 @@ class GameActivity : AppCompatActivity() {
         scheduleComputer()
     }
 
-    override fun onStop() {
+    private fun stopComputer() {
         boardView.removeCallbacks(takeTurn)
         (game.currentPlayer as? AIPlayer)?.cancelMove()
+    }
+
+    override fun onStop() {
+        stopComputer()
         super.onStop()
     }
 
@@ -137,6 +202,7 @@ class GameActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        dialog?.setOnDismissListener(null)
         dialog?.dismiss()
         super.onDestroy()
     }
