@@ -13,64 +13,50 @@ open class Human: Player {
     @Throws(PieceMoveErrorException::class)
     fun movePiece(fromLocation: BoardLocation, toLocation: BoardLocation) {
 
-        val game = this.game ?: return
+        movePiece(fromLocation, toLocation, null)
+    }
 
-        // Check that the game is in progress
-        if (game.state != Game.State.InProgress) {
+    @Throws(PieceMoveErrorException::class)
+    fun movePiece(fromLocation: BoardLocation, toLocation: BoardLocation, promotion: Piece.PieceType?) {
+        val game = this.game ?: return
+        if (game.state != Game.State.InProgress || game.promotionPending) {
             throw PieceMoveError.gameIsNotInProgress.throwPlayerError()
         }
-
-        // Check that we're the current player
-        if (!(game.currentPlayer === this)) {
-            throw PieceMoveError.notThisPlayersTurn.throwPlayerError()
-        }
-
+        if (game.currentPlayer !== this) throw PieceMoveError.notThisPlayersTurn.throwPlayerError()
         canMovePiece(fromLocation, toLocation)
 
-        // Move the piece
-        val operations = game.board.movePiece(fromLocation, toLocation)
-
-        val pawnLocation = game.board.getLocationsOfPromotablePawns(color).firstOrNull()
-        if (pawnLocation == null) {
-            playerListener?.playerDidMakeMove(this, operations)
-            return
-        }
-
-        val pawn = checkNotNull(game.board.getPiece(pawnLocation))
-        val options = Piece.PieceType.possiblePawnPromotionResultingTypes()
-        fun promote(type: Piece.PieceType) {
-            // Ignore duplicate or stale replies from an asynchronous chooser.
-            if (this.game !== game || game.board.getPiece(pawnLocation) !== pawn) return
-            require(type in options)
-            val promoted = pawn.byChangingType(type)
-            game.board.setPiece(promoted, pawnLocation)
-            operations.add(BoardOperation(BoardOperation.OperationType.transformPiece, promoted, pawnLocation))
-            playerListener?.playerDidMakeMove(this, operations)
-        }
-
+        val piece = checkNotNull(game.board.getPiece(fromLocation))
+        val promotes = piece.type == Piece.PieceType.pawn && (toLocation.y == 0 || toLocation.y == 7)
+        val choices = Piece.PieceType.possiblePawnPromotionResultingTypes()
+        require(promotion == null || (promotes && promotion in choices))
         val listener = game.gameListener
-        if (listener == null) promote(Piece.PieceType.queen)
-        else listener.promotedTypeForPawn(pawnLocation, this, options, ::promote)
-    }
-
-    public fun performCastleMove(side: CastleSide) {
-
-        val game = this.game ?: return
-
-        // Check that we're the current player
-        if (game.state != Game.State.InProgress || game.currentPlayer !== this) {
+        val board = game.board
+        fun finish(type: Piece.PieceType?) {
+            val operations = Ply(fromLocation, toLocation, type).applyTo(board)
+            playerListener?.playerDidMakeMove(this, operations)
+        }
+        if (!promotes || promotion != null || listener == null) {
+            finish(if (promotes) promotion ?: Piece.PieceType.queen else null)
             return
         }
 
-        // Check that the castling move can be performed
-        if (game.board.canColorCastle(color, side) == false) {
-            return
+        // A promotion is one atomic move, including when the UI chooses asynchronously.
+        game.promotionPending = true
+        listener.promotedTypeForPawn(toLocation, this, choices) { type ->
+            if (this.game === game && game.board === board && game.promotionPending &&
+                board.getPiece(fromLocation) === piece) {
+                require(type in choices)
+                game.promotionPending = false
+                finish(type)
+            }
         }
-
-        // Make the move
-        val operations = game.board.performCastle(color, side)
-
-        playerListener?.playerDidMakeMove(this, operations)
     }
 
+    fun performCastleMove(side: CastleSide) {
+        val game = game ?: return
+        if (game.state != Game.State.InProgress || game.currentPlayer !== this ||
+            game.promotionPending || !game.board.canColorCastle(color, side)) return
+        val castle = CastleMove(color, side)
+        movePiece(castle.kingStartLocation(), castle.kingEndLocation())
+    }
 }

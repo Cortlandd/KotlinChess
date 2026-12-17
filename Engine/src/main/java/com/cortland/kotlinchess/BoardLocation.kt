@@ -15,7 +15,7 @@ class BoardLocation {
         a8, b8, c8, d8, e8, f8, g8, h8
     }
 
-    var index: Int
+    var index: Int = 0
         set(value) {
             field = value
             x = value % 8
@@ -72,7 +72,7 @@ class BoardLocation {
 
     fun incremented(stride: BoardStride): BoardLocation {
 
-        assert(canIncrement(stride), {
+        require(canIncrement(stride), {
             "BoardLocation is being incremented by a stride that will result in wrapping! call canIncrementBy(stride: BoardStride) first"
         })
 
@@ -122,14 +122,7 @@ class BoardLocation {
 
     fun incrementedBy(stride: BoardStride): BoardLocation {
 
-        // TODO: for performance, we should probably only check this if we're in debug mode
-        if (canIncrement(stride = stride)) {
-            assert(canIncrement(stride = stride), {
-                "WARNING! BoardLocation is being incremented by a stride that will result in wrapping! call canIncrementBy(stride: BoardStride) first"
-            })
-        }
-
-        return BoardLocation(x + stride.x, y + stride.y)
+        return incremented(stride)
     }
 
     operator fun BoardLocation.unaryPlus() = BoardLocation(index + index)

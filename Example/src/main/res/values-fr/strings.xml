@@ -29,4 +29,10 @@
     <string name="easy">Facile</string>
     <string name="medium">Moyen</string>
     <string name="hard">Difficile</string>
+    <string name="redo">Rétablir le coup</string>
+    <string name="claim_draw">Réclamer la nulle</string>
+    <string name="draw_material">Nulle par manque de matériel</string>
+    <string name="draw_repetition">Nulle par répétition</string>
+    <string name="draw_moves">Nulle au nombre de coups</string>
+    <string name="draw_agreement">Nulle par accord mutuel</string>
 </resources>

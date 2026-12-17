@@ -1,0 +1,85 @@
+name: Build and release
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['[0-9]*.[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android SDK packages
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-29" "build-tools;29.0.2"'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Test the engine and example and build the Android library
+        run: |
+          ./gradlew testDebugUnitTest :Engine:testReleaseUnitTest :Example:assembleDebug \
+            :Engine:publishReleasePublicationToMavenLocal -Dmaven.repo.local="$PWD/repo"
+      - name: Package Android artifacts
+        run: |
+          version=$(cat version.txt)
+          mkdir dist
+          cp repo/com/github/Cortlandd/KotlinChess/"$version"/*.{aar,pom,jar} dist/
+          cp LICENSE repo/
+          (cd repo && zip -qr "../dist/KotlinChess-$version-maven.zip" com LICENSE)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/
+          if-no-files-found: error
+
+  multiplatform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Test and package JVM and JS
+        run: |
+          gradle -p multiplatform allTests publishToMavenLocal -Dmaven.repo.local="$PWD/repo"
+          version=$(cat version.txt)
+          test -f "repo/com/github/Cortlandd/kotlinchess-core/$version/kotlinchess-core-$version.module"
+          cp LICENSE repo/
+          (cd repo && zip -qr "../KotlinChess-$version-kmp.zip" com LICENSE)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multiplatform
+          path: KotlinChess-*-kmp.zip
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [android, multiplatform]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish tested artifacts for the matching version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "$(cat version.txt)"
+          (cd dist && sha256sum * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes \
+            --title "KotlinChess $GITHUB_REF_NAME"

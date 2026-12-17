@@ -9,7 +9,7 @@ data class Square(var piece: Piece? = null)
 
 data class Board(var state: InitialState) {
 
-    val TAG = Board::class.java.simpleName
+    val TAG = "Board"
 
     var squares: ArrayList<Square> = arrayListOf<Square>()
         private set
@@ -451,7 +451,7 @@ data class Board(var state: InitialState) {
 
     internal fun performCastle(color: Color, side: CastleSide): ArrayList<BoardOperation> {
 
-        assert(canColorCastle(color, side) == true, {
+        require(canColorCastle(color, side), {
             "$color is unable to castle on side $side. Call canColorCastle(color: side:) first"
         })
 

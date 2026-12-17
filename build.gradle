@@ -15,7 +15,7 @@ buildscript {
 }
 
 allprojects {
-    version = "1.2"
+    version = rootProject.file("version.txt").text.trim()
 
     repositories {
         google()

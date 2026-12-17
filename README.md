@@ -36,6 +36,85 @@ and extract it into a folder named `kotlinchess-repo` next to `settings.gradle.k
 Use `maven { url = uri("kotlinchess-repo") }` in place of JitPack and keep the
 same dependency. This includes the metadata Gradle needs to resolve Gson and coroutines.
 
+## Changes in the 1.3 source tree
+
+The installation instructions above are for the published 1.2 release. To try the new
+Android APIs before the next release, run `./gradlew :Engine:publishReleasePublicationToMavenLocal`
+with JDK 11, add `mavenLocal()` to your repositories, and use
+`com.github.Cortlandd:KotlinChess:1.3`.
+
+### Moves, history and notation
+
+```kotlin
+import com.cortland.kotlinchess.*
+import com.cortland.kotlinchess.BoardLocation.GridPosition.*
+
+fun replay(): String {
+    val game = Game.fromPgn("1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 *")
+    val white = game.currentPlayer as Human
+    white.movePiece(BoardLocation(e1), BoardLocation(g1))
+    check(game.sanMoves.last() == "O-O")
+    game.undo()
+    game.redo()
+    val position = Game.fromFen(game.toFen())
+    check(position.toFen() == game.toFen())
+    game.playSan("Bc5")
+    return game.toPgn(mapOf("Event" to "Example"))
+}
+```
+
+- Castling and en passant both use `movePiece`. The original `performCastleMove` still works.
+  Pass a third argument such as `Piece.PieceType.knight` to choose a promotion directly.
+- `game.san(from, to)` previews a legal move. `game.playSan("Nf3")` plays a move for the
+  current human player. Illegal or ambiguous notation throws `IllegalArgumentException`.
+- FEN stores one position, including turn, castling rights, en passant target and clocks.
+  `Game.fromFen(fen, white, black)` accepts custom players. PGN imports one game with
+  human players and retains tags and the main line. Comments, annotations and variations
+  are skipped. PGN export includes SetUp and FEN for custom starts.
+- `undo()` and `redo()` return whether they moved one ply. Moving after undo clears redo.
+  Refresh your view in `gameDidRestorePosition`. Snapshots now include the move history,
+  redo branch and clocks. Older SwiftChess snapshots start a new history at the saved position.
+- Handle `Game.State.Draw` in exhaustive state checks and `gameEndedInDraw` in a listener.
+  `currentPlayer` is the side to move even for terminal positions. Read the winner from
+  `Game.State.Won`. Recompile clients when updating from 1.2.
+
+### Draws and computer play
+
+Check `game.claimableDraws` after a move and call `game.claimDraw()` for a threefold
+repetition or 50 moves by both sides without a pawn move or capture. Claims apply to
+the current position. Fivefold repetition and 75 moves are automatic, with checkmate
+taking precedence. The engine also detects bare kings, one bishop or knight against
+a king, and bishops confined to a single square color. See the
+[FIDE draw rules](https://handbook.fide.com/chapter/E012023).
+
+After the opening book, easy, medium and hard search one, two and three plies respectively.
+The engine uses minimax with alpha-beta pruning and the SwiftChess board raters for
+move ordering. On Android use `makeMoveAsync()` to keep the UI responsive.
+
+### Kotlin Multiplatform
+
+The separate [multiplatform build](multiplatform/build.gradle.kts) shares the Android
+engine source and tests with Kotlin/JVM and Kotlin/JS IR. Use JDK 17, Gradle 8.10.2
+and Node 22 with npm on your PATH.
+
+```sh
+gradle -p multiplatform allTests publishToMavenLocal
+```
+
+Use `mavenLocal()` and `implementation("com.github.Cortlandd:kotlinchess-core:1.3")`
+in a compatible project's common source set. Board drawables are Android resources.
+Gson JSON helpers are available on Android and JVM. Dictionary snapshots, SAN, FEN
+and PGN work on all three targets. For a plain JVM without a Main dispatcher, use
+`makeMoveSync()` on a worker thread.
+
+### Release workflow
+
+[GitHub Actions](.github/workflows/build.yml) tests pushes and pull requests and
+packages local Maven repositories for Android and Kotlin Multiplatform. To release,
+maintainers update `version.txt`, commit the changes and push a numeric tag matching
+that file. After both jobs pass, the workflow publishes a GitHub release with the
+Android library, sources, Maven archives and SHA-256 checksums.
+
 ## Play a move
 
 ```kotlin
@@ -105,5 +184,6 @@ Choose two players, play against the computer, or watch two computers play.
 Tap a piece to see its legal destinations. Tap a marked square to move. Tap the selected piece again to deselect it.
 To castle, use the available castling button or move the king two squares.
 When a pawn reaches the last rank, choose a queen, knight, rook or bishop.
-The toolbar menu lets you restart or undo a move. Against the computer, undo
+In 1.3 the toolbar menu lets you restart, undo, redo or claim an available draw.
+Against the computer, undo
 returns to your previous turn, including when the computer is still thinking.

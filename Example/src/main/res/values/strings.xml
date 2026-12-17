@@ -29,4 +29,10 @@
     <string name="easy">Easy</string>
     <string name="medium">Medium</string>
     <string name="hard">Hard</string>
+    <string name="redo">Redo move</string>
+    <string name="claim_draw">Claim draw</string>
+    <string name="draw_material">Draw by insufficient material</string>
+    <string name="draw_repetition">Draw by repetition</string>
+    <string name="draw_moves">Draw by move count</string>
+    <string name="draw_agreement">Draw by agreement</string>
 </resources>

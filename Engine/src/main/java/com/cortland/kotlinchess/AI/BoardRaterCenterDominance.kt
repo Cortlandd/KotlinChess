@@ -36,8 +36,8 @@ class BoardRaterCenterDominance(configuration: AIConfiguration) : BoardRater(con
         val x = location.x.toDouble()
         val y = location.y.toDouble()
 
-        val xDiff = Math.abs(axisMiddle - x)
-        val yDiff = Math.abs(axisMiddle - y)
+        val xDiff = kotlin.math.abs(axisMiddle - x)
+        val yDiff = kotlin.math.abs(axisMiddle - y)
 
         val distance = sqrt((xDiff*xDiff)+(yDiff*yDiff))
         return (axisMiddle - distance).toDouble()

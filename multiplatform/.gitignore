@@ -1,0 +1,4 @@
+build/
+.kotlin/
+node_modules/
+kotlin-js-store/

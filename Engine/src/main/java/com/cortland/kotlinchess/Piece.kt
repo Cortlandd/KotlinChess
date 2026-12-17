@@ -82,7 +82,7 @@ class Piece() {
         get() = type.value()
 
     fun byChangingType(newType: PieceType): Piece {
-        return Piece(newType, color, tag)
+        return Piece(newType, color, tag).also { it.hasMoved = true }
     }
 
     fun isSameTypeAndColor(other: Piece): Boolean {

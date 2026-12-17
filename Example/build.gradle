@@ -9,7 +9,7 @@ android {
         applicationId "com.cortland.kotlinchess.example"
         minSdkVersion 21
         targetSdkVersion 29
-        versionCode 3
+        versionCode 4
         versionName project.version.toString()
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

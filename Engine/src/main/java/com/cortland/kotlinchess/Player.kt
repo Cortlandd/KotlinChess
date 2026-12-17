@@ -72,6 +72,9 @@ open class Player {
             throw PieceMoveError.pieceColorDoesNotMatchPlayerColor.throwPlayerError()
         }
 
+        val castle = piece.castleSide(toLocation)
+        if (castle != null && game.board.canColorCastle(color, castle)) return true
+
         // Make sure the piece can move to the location
         if (!piece.movement.canPieceMove(fromLocation = fromLocation, toLocation = toLocation, board = game.board)) {
             throw PieceMoveError.pieceUnableToMoveToLocation.throwPlayerError()

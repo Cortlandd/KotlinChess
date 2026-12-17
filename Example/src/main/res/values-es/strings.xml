@@ -29,4 +29,10 @@
     <string name="easy">Fácil</string>
     <string name="medium">Medio</string>
     <string name="hard">Difícil</string>
+    <string name="redo">Rehacer jugada</string>
+    <string name="claim_draw">Reclamar tablas</string>
+    <string name="draw_material">Tablas por material insuficiente</string>
+    <string name="draw_repetition">Tablas por repetición</string>
+    <string name="draw_moves">Tablas por número de jugadas</string>
+    <string name="draw_agreement">Tablas por acuerdo</string>
 </resources>

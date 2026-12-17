@@ -7,6 +7,9 @@ interface GameListener {
     fun gameWonByPlayer(game: Game, player: Player)
     fun gameEndedInStaleMate(game: Game)
 
+    fun gameEndedInDraw(game: Game, reason: DrawReason) = gameDidChangeCurrentPlayer(game)
+    fun gameDidRestorePosition(game: Game) = gameDidChangeCurrentPlayer(game)
+
     fun gameWillBeginUpdates(game: Game) // Updates will begin
     fun gameDidAddPiece(game: Game) // A new piece was added to the board (do we catually need to include this funtionality?)
     fun gameDidRemovePiece(game: Game, piece: Piece, location: BoardLocation) // A piece was removed from the board

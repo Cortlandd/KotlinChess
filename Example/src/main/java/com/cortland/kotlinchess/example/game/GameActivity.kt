@@ -7,8 +7,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import com.cortland.kotlinchess.*
 import com.cortland.kotlinchess.AI.AIConfiguration
 import com.cortland.kotlinchess.AI.AIPlayer
@@ -26,14 +24,6 @@ class GameActivity : AppCompatActivity() {
         private const val PROMOTION = "promotion"
     }
 
-    class History : ViewModel() {
-        val positions = mutableListOf<String>()
-    }
-
-    private val history by lazy {
-        ViewModelProvider(this, ViewModelProvider.NewInstanceFactory()).get(History::class.java).positions
-    }
-    private var humanTurn = false
     private val game get() = boardView.game
     private val takeTurn = Runnable { (game.currentPlayer as? AIPlayer)?.makeMoveAsync() }
     private var promotionTarget: Int? = null
@@ -48,8 +38,6 @@ class GameActivity : AppCompatActivity() {
         boardView.game = savedInstanceState?.getString(GAME)?.let { Game.fromJson(it) } ?: newGame(mode)
         boardView.selectedIndex = savedInstanceState?.getInt(SELECTION, -1)?.takeIf { it >= 0 }
         boardView.onTurnChanged = {
-            // In a computer game undo returns to the player's last decision.
-            if (humanTurn) history.add(turnStart)
             updateTurn()
             scheduleComputer()
         }
@@ -100,23 +88,23 @@ class GameActivity : AppCompatActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(R.id.undo).isEnabled = history.isNotEmpty()
+        val interactive = game.gameType() != GameType.computerVsComputer
+        menu.findItem(R.id.undo).isEnabled = interactive && game.canUndo
+        menu.findItem(R.id.redo).isEnabled = interactive && game.canRedo
+        menu.findItem(R.id.claim_draw).isVisible = game.currentPlayer is Human && game.claimableDraws.isNotEmpty()
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.undo -> if (history.isNotEmpty()) {
-                val restored = Game.fromJson(history.last()) ?: return false
-                history.removeAt(history.lastIndex)
-                replaceGame(restored)
-            }
+            R.id.undo -> navigateHistory(false)
+            R.id.redo -> navigateHistory(true)
+            R.id.claim_draw -> game.claimDraw()
             R.id.restart -> {
                 stopComputer()
                 dialog = AlertDialog.Builder(this).setMessage(R.string.confirm_restart)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.restart) { _, _ ->
-                        history.clear()
                         replaceGame(newGame(game.gameType()))
                     }
                     .setOnDismissListener { if (!isFinishing && !isDestroyed) scheduleComputer() }
@@ -125,6 +113,17 @@ class GameActivity : AppCompatActivity() {
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    private fun navigateHistory(forward: Boolean) {
+        stopComputer()
+        // In a computer game step over the reply to the next human decision.
+        do {
+            val changed = if (forward) game.redo() else game.undo()
+            if (!changed) break
+        } while (game.currentPlayer is AIPlayer && game.state == Game.State.InProgress)
+        updateTurn()
+        scheduleComputer()
     }
 
     private fun replaceGame(replacement: Game) {
@@ -142,7 +141,6 @@ class GameActivity : AppCompatActivity() {
         // Save a completed position. If the activity rotates during promotion, replay the tap.
         turnStart = game.toJson()
         val player = game.currentPlayer
-        humanTurn = player is Human
         invalidateOptionsMenu()
         val playing = game.state == Game.State.InProgress
         fun visibility(side: CastleSide) =
@@ -154,6 +152,12 @@ class GameActivity : AppCompatActivity() {
         thinking.visibility = if (playing && player is AIPlayer) View.VISIBLE else View.GONE
         val message = when (val state = game.state) {
             is Game.State.Won -> if (state.color == Color.white) R.string.white_wins else R.string.black_wins
+            is Game.State.Draw -> when (state.reason) {
+                DrawReason.insufficientMaterial -> R.string.draw_material
+                DrawReason.threefoldRepetition, DrawReason.fivefoldRepetition -> R.string.draw_repetition
+                DrawReason.fiftyMoves, DrawReason.seventyFiveMoves -> R.string.draw_moves
+                DrawReason.agreement -> R.string.draw_agreement
+            }
             is Game.State.StaleMate -> R.string.stalemate
             Game.State.InProgress -> {
                 val check = game.board.isColorInCheck(player.color)

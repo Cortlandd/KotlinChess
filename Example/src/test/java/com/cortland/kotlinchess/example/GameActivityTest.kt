@@ -10,6 +10,8 @@ import com.cortland.kotlinchess.BoardLocation
 import com.cortland.kotlinchess.BoardLocation.GridPosition.*
 import com.cortland.kotlinchess.Color
 import com.cortland.kotlinchess.Game
+import com.cortland.kotlinchess.DrawReason
+import com.cortland.kotlinchess.playSan
 import com.cortland.kotlinchess.Piece
 import com.cortland.kotlinchess.example.game.GameActivity
 import org.junit.Assert.*
@@ -76,6 +78,29 @@ class GameActivityTest {
     @Test @Config(qualifiers = "en-w320dp-h480dp-mdpi") fun smallEnglishScreen() = checkSmallScreen()
     @Test @Config(qualifiers = "es-w320dp-h480dp-mdpi") fun smallSpanishScreen() = checkSmallScreen()
     @Test @Config(qualifiers = "fr-w320dp-h480dp-mdpi") fun smallFrenchScreen() = checkSmallScreen()
+
+    @Test fun drawClaimUndoAndRedoAfterRotation() {
+        val controller = start(Game.GameType.humanVsHuman)
+        val game = controller.get().findViewById<BoardView>(R.id.boardView).game
+        repeat(2) {
+            listOf("Nf3", "Nf6", "Ng1", "Ng8").forEach { game.playSan(it) }
+        }
+        main.idle()
+        val toolbar = controller.get().findViewById<Toolbar>(R.id.toolbar)
+        assertTrue(toolbar.menu.findItem(R.id.claim_draw).isVisible)
+        assertTrue(toolbar.menu.performIdentifierAction(R.id.claim_draw, 0))
+        assertEquals(Game.State.Draw(DrawReason.threefoldRepetition), game.state)
+        ShadowDialog.getLatestDialog().dismiss()
+        main.idle()
+        assertTrue(toolbar.menu.performIdentifierAction(R.id.undo, 0))
+        controller.recreate()
+        main.idle()
+        val restored = controller.get().findViewById<BoardView>(R.id.boardView).game
+        assertEquals(Game.State.InProgress, restored.state)
+        assertTrue(controller.get().findViewById<Toolbar>(R.id.toolbar).menu.performIdentifierAction(R.id.redo, 0))
+        assertEquals(Game.State.Draw(DrawReason.threefoldRepetition), restored.state)
+        controller.pause().stop().destroy()
+    }
 
     @Test fun chooseComputerDifficultyFromMenu() {
         val menu = Robolectric.buildActivity(MainActivity::class.java).setup()

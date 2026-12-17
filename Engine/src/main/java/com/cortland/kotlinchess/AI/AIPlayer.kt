@@ -11,7 +11,10 @@ import kotlin.collections.ArrayList
 data class Move(val type: MoveType, val rating: Double) {
 
     sealed class MoveType {
-        data class SinglePiece(val fromLocation: BoardLocation, val toLocation: BoardLocation): MoveType()
+        data class SinglePiece(val fromLocation: BoardLocation, val toLocation: BoardLocation,
+                               val promotion: Piece.PieceType?): MoveType() {
+            constructor(fromLocation: BoardLocation, toLocation: BoardLocation) : this(fromLocation, toLocation, null)
+        }
         data class Castle(val color: Color, val side: CastleSide): MoveType()
     }
 
@@ -57,7 +60,7 @@ open class AIPlayer: Player {
 
         val position = game.board.cloneBoard()
         pendingMove = CoroutineScope(Dispatchers.Main).launch {
-            val move = withContext(Dispatchers.Default) { chooseMove(position) }
+            val move = withContext(Dispatchers.Default) { chooseMove(position, coroutineContext[Job]) }
             // Only publish the move and notify the UI if this is still the same turn.
             if (canTakeTurn(game) && position == game.board) applyMove(game, move)
         }
@@ -76,20 +79,15 @@ open class AIPlayer: Player {
         if (canTakeTurn(game)) applyMove(game, chooseMove(game.board))
     }
 
-    private fun chooseMove(board: Board) = openingMove(board) ?: highestRatedMove(board)
+    private fun chooseMove(board: Board, job: Job? = null) =
+        openingMove(board) ?: Search(this, job).bestMove(board)
 
     private fun applyMove(game: Game, move: Move) {
         val operations = when (val type = move.type) {
-            is Move.MoveType.SinglePiece -> game.board.movePiece(type.fromLocation, type.toLocation)
+            is Move.MoveType.SinglePiece -> Ply(type.fromLocation, type.toLocation, type.promotion).applyTo(game.board)
             is Move.MoveType.Castle -> game.board.performCastle(color, type.side)
         }
 
-        val location = game.board.getLocationsOfPromotablePawns(color).firstOrNull()
-        if (location != null) {
-            game.board = promotePawns(game.board)
-            operations.add(BoardOperation(BoardOperation.OperationType.transformPiece,
-                game.board.getPiece(location)!!, location))
-        }
         playerListener?.playerDidMakeMove(this, operations)
     }
 
@@ -100,33 +98,7 @@ open class AIPlayer: Player {
         return Move(Move.MoveType.SinglePiece(opening.fromLocation, opening.toLocation), 0.0)
     }
 
-    fun highestRatedMove(board: Board): Move {
-        val moves = ArrayList<Move>()
-        for (source in board.getLocationsOfColor(color)) {
-            val piece = board.getPiece(source)!!
-            for (target in BoardLocation.all()) {
-                if (!piece.movement.canPieceMove(source, target, board)) continue
-                val result = board.cloneBoard()
-                result.movePiece(source, target)
-                if (result.isColorInCheck(color)) continue
-
-                val promoted = promotePawns(result)
-                var rating = ratingForBoard(promoted)
-                if (promoted.canColorMoveAnyPieceToLocation(color.opposite, target)) {
-                    rating -= Math.abs(rating) * configuration.suicideMultipler.value
-                }
-                moves.add(Move(Move.MoveType.SinglePiece(source, target), rating))
-            }
-        }
-
-        for (side in CastleSide.values()) {
-            if (!board.canColorCastle(color, side)) continue
-            val result = board.cloneBoard()
-            result.performCastle(color, side)
-            moves.add(Move(Move.MoveType.Castle(color, side), ratingForBoard(result)))
-        }
-        return checkNotNull(moves.maxBy { it.rating }) { "No legal moves" }
-    }
+    fun highestRatedMove(board: Board): Move = Search(this, null).bestMove(board)
 
     fun canAIMovePiece(fromLocation: BoardLocation, toLocation: BoardLocation): Boolean {
 

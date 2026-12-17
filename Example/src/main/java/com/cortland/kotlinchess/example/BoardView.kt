@@ -93,16 +93,6 @@ class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), 
             return
         }
         val source = BoardLocation(selectedIndex ?: return)
-        if (game.board.getPiece(source)?.type == PieceType.king) {
-            for (side in CastleSide.values()) {
-                val castle = CastleMove(player.color, side)
-                if (source == castle.kingStartLocation() && target == castle.kingEndLocation()) {
-                    if (index in destinations) player.performCastleMove(side)
-                    else onMoveError(Player.PieceMoveError.pieceUnableToMoveToLocation)
-                    return
-                }
-            }
-        }
         try {
             player.movePiece(source, target)
         } catch (error: Player.PieceMoveErrorException) {
@@ -172,6 +162,10 @@ class BoardView(context: Context, attrs: AttributeSet?) : View(context, attrs), 
         moveOrigins.clear()
         captured = null
         animation.start()
+    }
+
+    override fun gameDidRestorePosition(game: Game) {
+        this.game = game
     }
 
     override fun gameDidChangeCurrentPlayer(game: Game) = onTurnChanged()

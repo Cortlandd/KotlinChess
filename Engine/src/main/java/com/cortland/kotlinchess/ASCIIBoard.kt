@@ -3,6 +3,7 @@ package com.cortland.kotlinchess
 import com.cortland.kotlinchess.Piece.PieceType.*
 import com.cortland.kotlinchess.Color.*
 import kotlin.math.min
+import kotlin.jvm.JvmOverloads
 
 fun transformASCIIBoardInput(input: String): String {
 
